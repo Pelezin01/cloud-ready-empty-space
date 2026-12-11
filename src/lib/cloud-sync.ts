@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const sincroniza = (k: string) =>
   k.startsWith("painel-") &&
   k !== "painel-tema-v1" &&
+  k !== "painel-marketing-v1" &&
   !k.startsWith("painel-ocultos") &&
   !k.includes("-backup");
 

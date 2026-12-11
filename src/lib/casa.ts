@@ -4,7 +4,7 @@
  */
 import { createContext, useContext } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Autor, Papel } from "@/lib/financas";
+import type { Autor, Papel } from "@/lib/papel";
 
 export type Membro = { user_id: string; papel: Papel; nome: string; email: string };
 export type Casa = { id: string; nome: string; codigo_convite: string; limite_aprovacao: number };

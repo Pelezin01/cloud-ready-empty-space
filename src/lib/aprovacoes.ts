@@ -3,9 +3,10 @@
  * (pedido) that the person served approves or refuses. Once approved, the assistant registers the
  * actual expense, linked to the request. The person served launches her own spending freely.
  */
-import type { Anexo, Autor, Lancamento, Papel } from "@/lib/financas";
+import type { Anexo, Autor, Papel } from "@/lib/papel";
+import type { Despesa } from "@/lib/partner-withdrawals";
 
-export const PEDIDOS_KEY = "painel-pedidos-v1";
+export const APROVACOES_KEY = "painel-aprovacoes-v1";
 
 export type StatusPedido = "pendente" | "aprovado" | "recusado" | "cancelado";
 export type Pedido = {
@@ -52,7 +53,7 @@ export function decidir(
 }
 
 /** The expense that carries out an approved request (same value and category unless changed at registration). */
-export function lancamentoDoPedido(
+export function despesaDoPedido(
   p: Pedido,
   id: string,
   data: string,
@@ -60,27 +61,25 @@ export function lancamentoDoPedido(
   forma: string | undefined,
   por: Autor,
   valor = p.valor,
-): Lancamento {
+): Despesa {
   return {
     id,
-    tipo: "despesa",
     data,
     descricao: p.descricao,
-    categoria: p.categoria,
+    tipo: p.categoria,
     valor,
     conta,
     forma,
     por,
     pedidoId: p.id,
     anexos: p.anexos,
-    obs: p.justificativa,
   };
 }
 
 /** Requests still waiting, and approved ones not registered yet. */
 export const pendentes = (ps: Pedido[]) => ps.filter((p) => p.status === "pendente");
-export const aprovadosSemLancamento = (ps: Pedido[], lancs: Lancamento[]) => {
-  const ids = new Set(lancs.map((l) => l.id));
+export const aprovadosSemLancamento = (ps: Pedido[], despesas: { id: string }[]) => {
+  const ids = new Set(despesas.map((l) => l.id));
   return ps.filter((p) => p.status === "aprovado" && (!p.lancamentoId || !ids.has(p.lancamentoId)));
 };
 

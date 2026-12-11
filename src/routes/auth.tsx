@@ -7,16 +7,15 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Casa em Dia" },
+      { title: "Entrar — Painel Financeiro" },
       {
         name: "description",
-        content:
-          "Gastos, contas, aprovações e patrimônio da pessoa atendida, organizados pela assistente.",
+        content: "Vendas, gastos, contas, marketing e aprovações, organizados pela assistente.",
       },
-      { property: "og:title", content: "Entrar — Casa em Dia" },
+      { property: "og:title", content: "Entrar — Painel Financeiro" },
       {
         property: "og:description",
-        content: "Gestão financeira pessoal feita a quatro mãos: assistente e pessoa atendida.",
+        content: "Gestão financeira feita a quatro mãos: assistente e pessoa atendida.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -112,7 +111,7 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <div className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs uppercase tracking-widest text-primary">Casa em Dia</p>
+          <p className="text-xs uppercase tracking-widest text-primary">Painel Financeiro</p>
           <button
             type="button"
             onClick={alternar}
@@ -129,8 +128,8 @@ function AuthPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {modo === "entrar"
-              ? "Gastos, contas e patrimônio, organizados entre a assistente e a pessoa atendida."
-              : "Cada pessoa usa o próprio login. Depois você cria a casa ou entra com o código de convite."}
+              ? "Vendas, gastos, contas e marketing, organizados entre a assistente e a pessoa atendida."
+              : "Cada pessoa usa o próprio login. Depois você cria o painel ou entra com o código de convite."}
           </p>
         </div>
         {esqueci ? (
@@ -221,7 +220,7 @@ function AuthPage() {
         {erro && <p className="text-sm text-destructive">{erro}</p>}
         {msg && <p className="text-sm text-primary">{msg}</p>}
         <p className="text-center text-xs text-muted-foreground">
-          Os dados ficam visíveis só para a assistente e a pessoa atendida da mesma casa.
+          Os dados ficam visíveis só para a assistente e a pessoa atendida do mesmo painel.
         </p>
       </div>
     </div>

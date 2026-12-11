@@ -6,7 +6,7 @@
 import { diasEntreDatas, dataBR, brl } from "@/lib/formatar";
 import type { ContaPagar } from "@/lib/contas-pagar";
 import type { Pedido } from "@/lib/aprovacoes";
-import type { Papel } from "@/lib/financas";
+import type { Papel } from "@/lib/papel";
 import { semAtualizar, type Bem } from "@/lib/patrimonio";
 
 export const LEMBRAR_PADRAO = 3;

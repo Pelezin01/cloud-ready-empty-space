@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/redefinir-senha")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Nova senha — Casa em Dia" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Nova senha — Painel Financeiro" }, { name: "robots", content: "noindex" }],
   }),
   component: RedefinirSenha,
 });

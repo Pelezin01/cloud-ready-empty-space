@@ -1,21 +1,20 @@
-# Casa em Dia
+# Painel Financeiro
 
-Plataforma para uma assistente pessoal cuidar da vida financeira da pessoa que ela atende: gastos, entradas, contas a pagar, patrimônio e relatórios, com as duas pessoas vendo os mesmos números.
+Painel de gestão financeira para uma assistente pessoal organizar, com autonomia, o dinheiro de quem ela atende — e para essa pessoa acompanhar e aprovar.
 
-## O que tem
+Baseado no painel gestaozinhapelez (que continua como está), com uma camada para a assistente:
 
-- **Casa compartilhada**: a assistente cria a casa e passa um código de convite; a pessoa atendida entra com ele. Cada uma usa o próprio login.
-- **Lançamentos** de entradas e gastos com categoria, conta, forma de pagamento e quem lançou.
-- **Contas a pagar** e **recorrentes**, com lembrete de vencimento (no painel e como notificação no aparelho).
-- **Comprovantes, notas e boletos** anexados a lançamentos, contas, pedidos e bens.
-- **Aprovação de gastos**: gastos da assistente acima do limite viram pedido; a pessoa atendida aprova ou recusa.
-- **Patrimônio**: investimentos, imóveis, veículos, outros bens e dívidas, com evolução mensal do patrimônio líquido.
-- **Relatório mensal em PDF** (e planilha), com resumo em linguagem simples.
-- Contas bancárias e transferências, lixeira de 30 dias, backup, ocultar valores, tema escuro, instalável no celular (PWA).
+- **Painel compartilhado**: a assistente cria o painel e passa um código de convite; a pessoa atendida entra com ele. Cada uma usa o próprio login e as duas veem os mesmos números.
+- **Tudo do painel original**: vendas e despesas, contas e transferências (inclusive em dólar), contas a pagar e a receber (fiado), fluxo de caixa, conciliação de extrato, produtos e estoque, pedidos de compra, clientes e fornecedores, empréstimos, câmbio, **marketing digital** (importação da planilha de anúncios e resumo semanal), relatórios em PDF e planilha, backup e lixeira.
+- **Quem lançou**: cada venda e despesa mostra quem registrou; o histórico também.
+- **Comprovantes, notas e boletos** anexados às transações, aos pedidos de aprovação e aos bens.
+- **Aprovação de gastos**: despesas da assistente acima do limite viram pedido; a pessoa atendida aprova ou recusa, e só então o gasto entra nas contas.
+- **Patrimônio**: contas, estoque, valores a receber, investimentos, imóveis, veículos e dívidas.
+- **Lembretes** de contas e aprovações como notificação no aparelho.
 
 ## Banco de dados
 
-A migração `drizzle/migrations/0000_casa_compartilhada.sql` cria as tabelas, as regras de acesso e o bucket de comprovantes. Ela precisa ser aplicada pelo Lovable (Cloud).
+Migrações em `drizzle/migrations/` (aplicadas pelo Lovable Cloud): `0000_casa_compartilhada.sql` e `0001_marketing_e_pedidos.sql`.
 
 ## Desenvolvimento
 

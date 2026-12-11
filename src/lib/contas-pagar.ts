@@ -1,13 +1,13 @@
+import type { Anexo } from "@/lib/papel";
 /**
  * Bills to pay (contas a pagar) and recurring bills (recorrentes).
- * Paying a bill creates a normal expense (lançamento) linked by id, so balances, the Painel and the
+ * Paying a bill creates a normal expense (despesa) linked by id, so balances, the Painel and the
  * reports all see it once. Recurring bills generate one bill per month; months already generated
  * are remembered, so deleting a generated bill never brings it back.
  */
-import type { Anexo, Autor, Lancamento } from "@/lib/financas";
+import type { Despesa } from "@/lib/partner-withdrawals";
 import { diasEntreDatas, r2, somarMeses, ultimoDiaDoMes } from "@/lib/formatar";
-
-export type Moeda = "BRL" | "USD" | "EUR";
+import type { Moeda } from "@/lib/account-balances";
 
 export const PAGAR_KEY = "painel-contas-pagar-v1";
 export const RECORRENTES_KEY = "painel-recorrentes-v1";
@@ -27,10 +27,10 @@ export type ContaPagar = {
   mes?: string | undefined;
   /** Expense that paid this bill and was deleted; restoring it marks the bill paid again. */
   despesaExcluida?: string | undefined;
-  /** `tipo` is the spending category. Boleto/invoice files and how many days before the due date to remind. */
-  anexos?: Anexo[] | undefined;
+  /** Remind this many days before the due date (default 3). */
   lembrarDias?: number | undefined;
-  por?: Autor | undefined;
+  /** Bill or invoice files. */
+  anexos?: Anexo[] | undefined;
 } & EmMoeda;
 export type Recorrente = {
   id: string;
@@ -45,7 +45,6 @@ export type Recorrente = {
   fim?: string | undefined;
   ativo: boolean;
   gerados: string[];
-  lembrarDias?: number | undefined;
 } & EmMoeda;
 /** A bill charged in another currency (e.g. a US$ tool subscription): `valorMoeda` in that currency, `valor` its estimate in reais. */
 export type EmMoeda = { moeda?: Moeda | undefined; valorMoeda?: number | undefined };
@@ -116,7 +115,6 @@ export function gerarRecorrentes(
             forma: r.forma,
             recorrenteId: r.id,
             mes,
-            lembrarDias: r.lembrarDias,
             ...moeda,
           },
           cotacao,
@@ -141,7 +139,7 @@ export function ocorrenciasFuturas(recs: Recorrente[], de: string, ate: string) 
 /** What was actually paid, when it differs from the bill: the amount in reais, and in the paying account's currency. */
 export type AjustePagamento = { valor: number; valorMoeda?: number | undefined };
 
-/** Paying a bill: the bill is marked paid and an expense is created in the chosen account (the bill files go with it). */
+/** Paying a bill: the bill is marked paid and an expense is created in the chosen account. */
 export function pagarConta(
   c: ContaPagar,
   data: string,
@@ -149,21 +147,18 @@ export function pagarConta(
   forma: string | undefined,
   id: () => string,
   ajuste?: AjustePagamento,
-  por?: Autor,
-): { conta: ContaPagar; despesa: Lancamento } {
+): { conta: ContaPagar; despesa: Despesa } {
   const despesaId = id();
   const valor = ajuste?.valor ?? c.valor;
-  const despesa: Lancamento = {
+  const despesa: Despesa = {
     id: despesaId,
-    tipo: "despesa",
     data,
     descricao: c.fornecedor ? `${c.descricao} · ${c.fornecedor}` : c.descricao,
-    categoria: c.tipo,
+    tipo: c.tipo,
     valor,
     conta: conta || c.conta,
     forma: forma || c.forma,
-    anexos: c.anexos,
-    por,
+    ...(ajuste?.valorMoeda ? { valorMoeda: ajuste.valorMoeda } : {}),
   };
   return {
     conta: { ...c, valor, pagoEm: data, despesaId, conta: despesa.conta, forma: despesa.forma },

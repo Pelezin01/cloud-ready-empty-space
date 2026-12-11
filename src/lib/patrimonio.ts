@@ -4,7 +4,7 @@
  * the latest valuation up to that day, so the monthly evolution chart needs no extra records.
  */
 import { r2, somarMeses } from "@/lib/formatar";
-import type { Anexo } from "@/lib/financas";
+import type { Anexo } from "@/lib/papel";
 
 export const BENS_KEY = "painel-bens-v1";
 export const DIVIDAS_KEY = "painel-dividas-v1";

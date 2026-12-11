@@ -3,7 +3,7 @@
  * bucket under the casa folder; the record keeps only name, path, type and size.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Anexo } from "@/lib/financas";
+import type { Anexo } from "@/lib/papel";
 
 export const BUCKET = "comprovantes";
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;

@@ -39,3 +39,24 @@ if (typeof globalThis.fetch === "function") {
     return original(input, init);
   }) as typeof fetch;
 }
+
+// The panel always runs inside a shared casa (assistant + person served). Tests that render screens
+// alone get a fixed one: Ana is the assistant, with no approval limit unless a test changes
+// globalThis.__sessaoTeste (its casa limit or who "eu" is).
+import { vi } from "vitest";
+vi.mock("@/lib/casa", async (original) => {
+  const real = await original<typeof import("@/lib/casa")>();
+  const sessao = ((globalThis as { __sessaoTeste?: unknown }).__sessaoTeste ??= {
+    casa: {
+      id: "casa-teste",
+      nome: "Painel de teste",
+      codigo_convite: "AB12CD34",
+      limite_aprovacao: 0,
+    },
+    eu: { user_id: "u1", papel: "assistente" as const, nome: "Ana", email: "ana@exemplo.com" },
+    membros: [
+      { user_id: "u1", papel: "assistente" as const, nome: "Ana", email: "ana@exemplo.com" },
+    ],
+  });
+  return { ...real, useSessao: () => ({ sessao, recarregar: async () => {} }) };
+});

@@ -4,7 +4,7 @@
  */
 import { sincroniza } from "@/lib/cloud-sync";
 
-export const APP_BACKUP = "casa-em-dia";
+export const APP_BACKUP = "gestao-gastos-lucros";
 export const VERSAO_BACKUP = 1;
 export const DIAS_COPIAS = 14;
 
@@ -14,7 +14,7 @@ export type Backup = {
   criadoEm: string;
   usuario: string;
   dados: Record<string, string>;
-  /** Extra information kept for reference, not restored. */
+  /** Data that lives in Cloud tables (marketing, pedidos); kept for reference, not restored. */
   extras?: Record<string, unknown> | undefined;
 };
 
@@ -65,7 +65,7 @@ export function validarBackup(
   return { ok: true, backup: b as Backup };
 }
 
-/** Counts records per list for a summary ("123 lançamentos, 4 bens…"). */
+/** Counts records per list for a summary ("123 vendas, 45 despesas…"). */
 export function resumoBackup(b: Backup) {
   const conta = (k: string, campo?: string) => {
     try {
@@ -77,12 +77,13 @@ export function resumoBackup(b: Backup) {
     }
   };
   return {
-    lancamentos: conta("painel-lancamentos-v1"),
+    vendas: conta("painel-financeiro-v1", "vendas"),
+    despesas: conta("painel-financeiro-v1", "despesas"),
+    produtos: conta("painel-estoque-receber-v1", "estoque"),
+    receber: conta("painel-estoque-receber-v1", "receber"),
     contas: conta("painel-contas-v1", "contas"),
     pagar: conta("painel-contas-pagar-v1"),
-    pedidos: conta("painel-pedidos-v1"),
-    bens: conta("painel-bens-v1"),
-    dividas: conta("painel-dividas-v1"),
+    emprestimos: conta("painel-emprestimos-v1"),
   };
 }
 

@@ -3,7 +3,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { sincronizarCasa } from "@/lib/cloud-sync";
 import { carregarSessao, criarCasa, entrarNaCasa, SessaoCtx, type Sessao } from "@/lib/casa";
-import type { Papel } from "@/lib/financas";
+import type { Papel } from "@/lib/papel";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -50,7 +50,7 @@ function NaCasa() {
   if (estado === "carregando")
     return (
       <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Carregando os dados da casa…
+        Carregando o painel…
       </div>
     );
   if (estado === "erro")
@@ -111,9 +111,9 @@ function Boas({ onPronto }: { onPronto: () => void }) {
       <div className="w-full max-w-md space-y-5 rounded-xl border border-border bg-card p-6">
         <div>
           <p className="text-xs uppercase tracking-widest text-primary">Primeiro acesso</p>
-          <h1 className="mt-1 font-display text-2xl font-bold">Vamos montar a casa</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold">Vamos montar o painel</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            A assistente e a pessoa atendida ficam na mesma casa e veem os mesmos números. Quem
+            A assistente e a pessoa atendida ficam no mesmo painel e veem os mesmos números. Quem
             chega primeiro cria; a outra pessoa entra com o código de convite.
           </p>
         </div>
@@ -128,7 +128,7 @@ function Boas({ onPronto }: { onPronto: () => void }) {
               }}
               className={`rounded-md py-1.5 font-medium ${modo === m ? "bg-card shadow-sm" : "text-muted-foreground"}`}
             >
-              {m === "criar" ? "Criar uma casa" : "Tenho um código"}
+              {m === "criar" ? "Criar um painel" : "Tenho um código"}
             </button>
           ))}
         </div>
@@ -146,7 +146,7 @@ function Boas({ onPronto }: { onPronto: () => void }) {
           {modo === "criar" ? (
             <>
               <label className="block space-y-1 text-sm">
-                <span>Nome da casa</span>
+                <span>Nome do painel</span>
                 <input
                   value={casa}
                   onChange={(e) => setCasa(e.target.value)}
@@ -196,7 +196,7 @@ function Boas({ onPronto }: { onPronto: () => void }) {
             disabled={indo}
             className="w-full rounded-lg bg-primary py-2 font-semibold text-primary-foreground disabled:opacity-50"
           >
-            {indo ? "Aguarde…" : modo === "criar" ? "Criar e entrar" : "Entrar na casa"}
+            {indo ? "Aguarde…" : modo === "criar" ? "Criar e entrar" : "Entrar no painel"}
           </button>
         </form>
         {erro && <p className="text-sm text-destructive">{erro}</p>}

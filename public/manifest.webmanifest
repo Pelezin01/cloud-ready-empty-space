@@ -1,7 +1,7 @@
 {
-  "name": "Casa em Dia",
-  "short_name": "Casa em Dia",
-  "description": "Gastos, contas a pagar, aprovações e patrimônio da pessoa atendida, organizados com a assistente.",
+  "name": "Painel Financeiro",
+  "short_name": "Painel",
+  "description": "Vendas, gastos, contas, marketing e aprovações, organizados pela assistente com quem ela atende.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
