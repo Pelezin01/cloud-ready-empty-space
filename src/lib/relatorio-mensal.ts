@@ -269,6 +269,26 @@ export async function gerarPDF(d: DadosRelatorio): Promise<Blob> {
     ["", "Fim do mês", "Mês anterior", "Variação"],
     [
       ["Contas bancárias", brl(pt.contas), brl(pa.contas), varTxt(pt.contas, pa.contas)],
+      ...(pt.aReceber || pa.aReceber
+        ? [
+            [
+              "Empréstimos a receber",
+              brl(pt.aReceber),
+              brl(pa.aReceber),
+              varTxt(pt.aReceber, pa.aReceber),
+            ],
+          ]
+        : []),
+      ...(pt.estoque || pa.estoque
+        ? [
+            [
+              "Estoque de produtos",
+              brl(pt.estoque),
+              brl(pa.estoque),
+              varTxt(pt.estoque, pa.estoque),
+            ],
+          ]
+        : []),
       ...(Object.keys(NOME_TIPO_BEM) as TipoBem[])
         .filter((t) => pt.porTipo[t] || pa.porTipo[t])
         .map((t) => [

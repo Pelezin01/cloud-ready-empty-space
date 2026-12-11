@@ -51,13 +51,34 @@ import {
   type ItemLixeira,
 } from "@/lib/lixeira";
 import { avisar } from "@/lib/avisar";
+import {
+  aReceberEm,
+  carregarEmprestimos,
+  EMPRESTIMOS_KEY,
+  lancamentosDeEmprestimos,
+  type Emprestimo,
+} from "@/lib/emprestimos";
+import {
+  carregarMovsProduto,
+  carregarProdutos,
+  lancamentosDeProdutos,
+  MOVS_PRODUTO_KEY,
+  PRODUTOS_KEY,
+  valorEstoqueEm,
+  type MovProduto,
+  type Produto,
+} from "@/lib/produtos";
+import { CAMBIO_KEY, carregarCambios, lancamentosDeCambio, type Cambio } from "@/lib/cambio";
+import type { Extras } from "@/lib/patrimonio";
 
 type Set<T> = (f: T | ((v: T) => T)) => void;
 type Dados = {
   pronto: boolean;
   hoje: string;
   eu: Autor;
+  /** Every account record: the ones launched by hand plus those made by loans, products and exchange. */
   lancs: Lancamento[];
+  /** Changes only the records launched by hand. */
   setLancs: Set<Lancamento[]>;
   contas: Conta[];
   transf: Transf[];
@@ -78,6 +99,16 @@ type Dados = {
   setDividas: Set<Divida[]>;
   lixo: ItemLixeira[];
   setLixo: Set<ItemLixeira[]>;
+  emprestimos: Emprestimo[];
+  setEmprestimos: Set<Emprestimo[]>;
+  produtos: Produto[];
+  setProdutos: Set<Produto[]>;
+  movsProduto: MovProduto[];
+  setMovsProduto: Set<MovProduto[]>;
+  cambios: Cambio[];
+  setCambios: Set<Cambio[]>;
+  /** Loans still owed and stock value on a date, for the net worth. */
+  extrasEm: (data: string) => Extras;
   nomeConta: (id: string | undefined) => string;
   saldoContasEm: (data?: string) => number;
   excluir: (area: AreaLixeira, item: { id: string }) => void;
@@ -117,7 +148,34 @@ export function DadosProvider({ children }: { children: ReactNode }) {
   const [bens, setBens, p8] = usePersistente(BENS_KEY, carregarBens, [] as Bem[]);
   const [dividas, setDividas, p9] = usePersistente(DIVIDAS_KEY, carregarDividas, [] as Divida[]);
   const [lixo, setLixo, p10] = usePersistente(LIXEIRA_KEY, carregarLixeira, [] as ItemLixeira[]);
-  const pronto = p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9 && p10;
+  const [emprestimos, setEmprestimos, p11] = usePersistente(
+    EMPRESTIMOS_KEY,
+    carregarEmprestimos,
+    [] as Emprestimo[],
+  );
+  const [produtos, setProdutos, p12] = usePersistente(
+    PRODUTOS_KEY,
+    carregarProdutos,
+    [] as Produto[],
+  );
+  const [movsProduto, setMovsProduto, p13] = usePersistente(
+    MOVS_PRODUTO_KEY,
+    carregarMovsProduto,
+    [] as MovProduto[],
+  );
+  const [cambios, setCambios, p14] = usePersistente(CAMBIO_KEY, carregarCambios, [] as Cambio[]);
+  const pronto =
+    p1 && p2 && p3 && p4 && p5 && p6 && p7 && p8 && p9 && p10 && p11 && p12 && p13 && p14;
+  const todos = useMemo(
+    () =>
+      [
+        ...lancs,
+        ...lancamentosDeEmprestimos(emprestimos),
+        ...lancamentosDeProdutos(produtos, movsProduto),
+        ...lancamentosDeCambio(cambios),
+      ].sort((a, b) => b.data.localeCompare(a.data)),
+    [lancs, emprestimos, produtos, movsProduto, cambios],
+  );
 
   // Recurring bills create this month's bill on their own; the trash forgets what is older than 30 days.
   const mes = hoje.slice(0, 7);
@@ -149,12 +207,16 @@ export function DadosProvider({ children }: { children: ReactNode }) {
         cb.transf,
         (f) => setContas((c) => ({ ...c, transf: f(c.transf as never[]) as Transf[] })),
       ],
+      emprestimos: [emprestimos, setEmprestimos as never],
+      produtos: [produtos, setProdutos as never],
+      movsProduto: [movsProduto, setMovsProduto as never],
+      cambios: [cambios, setCambios as never],
     };
     return {
       pronto,
       hoje,
       eu,
-      lancs,
+      lancs: todos,
       setLancs,
       contas: cb.contas,
       transf: cb.transf,
@@ -175,9 +237,21 @@ export function DadosProvider({ children }: { children: ReactNode }) {
       setDividas,
       lixo,
       setLixo,
+      emprestimos,
+      setEmprestimos,
+      produtos,
+      setProdutos,
+      movsProduto,
+      setMovsProduto,
+      cambios,
+      setCambios,
+      extrasEm: (data) => ({
+        aReceber: aReceberEm(emprestimos, data),
+        estoque: valorEstoqueEm(produtos, movsProduto, data),
+      }),
       nomeConta: (id) => cb.contas.find((c) => c.id === id)?.nome ?? "—",
       saldoContasEm: (data) =>
-        saldosDasContas(cb.contas, lancs, cb.transf, data).reduce((t, s) => t + s.saldo, 0),
+        saldosDasContas(cb.contas, todos, cb.transf, data).reduce((t, s) => t + s.saldo, 0),
       novoId: uid,
       excluir: (area, item) => {
         const [, set] = listas[area];
@@ -242,6 +316,15 @@ export function DadosProvider({ children }: { children: ReactNode }) {
     setDividas,
     lixo,
     setLixo,
+    todos,
+    emprestimos,
+    setEmprestimos,
+    produtos,
+    setProdutos,
+    movsProduto,
+    setMovsProduto,
+    cambios,
+    setCambios,
   ]);
 
   if (!pronto) return <div className="p-8 text-center text-muted-foreground">Carregando…</div>;

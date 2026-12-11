@@ -8,6 +8,9 @@ import {
   Landmark,
   FileText,
   Settings,
+  HandCoins,
+  Package,
+  ArrowLeftRight,
   Sun,
   Moon,
 } from "lucide-react";
@@ -20,6 +23,10 @@ import { AprovacoesTab } from "@/components/app/aprovacoes";
 import { PatrimonioTab } from "@/components/app/patrimonio";
 import { RelatoriosTab } from "@/components/app/relatorios";
 import { ConfigTab } from "@/components/app/config";
+import { EmprestimosTab } from "@/components/app/emprestimos";
+import { ProdutosTab } from "@/components/app/produtos";
+import { CambioTab } from "@/components/app/cambio";
+import { calcularEmprestimo } from "@/lib/emprestimos";
 import { useSessao } from "@/lib/casa";
 import { useTema } from "@/lib/theme";
 import { NOME_PAPEL } from "@/lib/financas";
@@ -30,6 +37,9 @@ const ABAS = [
   { id: "pagar", nome: "Contas a pagar", icone: CalendarClock },
   { id: "aprovacoes", nome: "Aprovações", icone: CheckCheck },
   { id: "contas", nome: "Contas bancárias", icone: Wallet },
+  { id: "emprestimos", nome: "Empréstimos", icone: HandCoins },
+  { id: "produtos", nome: "Produtos", icone: Package },
+  { id: "cambio", nome: "Câmbio", icone: ArrowLeftRight },
   { id: "patrimonio", nome: "Patrimônio", icone: Landmark },
   { id: "relatorios", nome: "Relatório", icone: FileText },
   { id: "config", nome: "Configurações", icone: Settings },
@@ -58,6 +68,8 @@ export function App() {
         ? d.pedidos.filter((p) => p.status === "pendente").length
         : d.pedidos.filter((p) => p.status === "aprovado" && !p.lancamentoId).length,
     pagar: d.pagar.filter((c) => !c.pagoEm && c.vencimento <= d.hoje).length,
+    emprestimos: d.emprestimos.filter((e) => calcularEmprestimo(e, d.hoje).status === "Atrasado")
+      .length,
   };
 
   return (
@@ -111,6 +123,9 @@ export function App() {
         {aba === "pagar" && <PagarTab />}
         {aba === "aprovacoes" && <AprovacoesTab />}
         {aba === "contas" && <ContasTab />}
+        {aba === "emprestimos" && <EmprestimosTab />}
+        {aba === "produtos" && <ProdutosTab />}
+        {aba === "cambio" && <CambioTab />}
         {aba === "patrimonio" && <PatrimonioTab />}
         {aba === "relatorios" && <RelatoriosTab />}
         {aba === "config" && <ConfigTab />}

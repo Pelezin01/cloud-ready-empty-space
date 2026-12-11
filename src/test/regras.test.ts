@@ -323,6 +323,8 @@ describe("relatório mensal", () => {
     ];
     const pt = {
       contas: 7000,
+      aReceber: 0,
+      estoque: 0,
       porTipo: { investimento: 1000, imovel: 0, veiculo: 0, outro: 0 },
       bens: 1000,
       dividas: 0,

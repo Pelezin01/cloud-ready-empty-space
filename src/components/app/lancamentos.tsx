@@ -23,7 +23,13 @@ import { DatePeriodFilter } from "@/components/date-period-filter";
 import { dentroPeriodo, intervaloPeriodo, type Intervalo, type Periodo } from "@/lib/date-period";
 import { useSessao } from "@/lib/casa";
 import { brl, dataBR } from "@/lib/formatar";
-import { resumir, type Anexo, type Lancamento, type TipoLancamento } from "@/lib/financas";
+import {
+  NOME_ORIGEM,
+  resumir,
+  type Anexo,
+  type Lancamento,
+  type TipoLancamento,
+} from "@/lib/financas";
 import { precisaAprovacao, type Pedido } from "@/lib/aprovacoes";
 import { avisar } from "@/lib/avisar";
 import { baixarArquivo, paraXLSX } from "@/lib/exportar";
@@ -293,7 +299,13 @@ export function LancamentosTab() {
         </select>
         <select value={cat} onChange={(e) => setCat(e.target.value)} className={`${inp} w-auto`}>
           <option value="">Todas as categorias</option>
-          {[...d.cats.despesas, ...d.cats.receitas].map((c) => (
+          {[
+            ...new Set([
+              ...d.cats.despesas,
+              ...d.cats.receitas,
+              ...d.lancs.filter((l) => l.origem).map((l) => l.categoria),
+            ]),
+          ].map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -348,6 +360,11 @@ export function LancamentosTab() {
                     {l.pedidoId && (
                       <span className="text-emerald-700 dark:text-emerald-400">✓ aprovado</span>
                     )}
+                    {l.origem && (
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
+                        {NOME_ORIGEM[l.origem.tipo]}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <p
@@ -355,7 +372,7 @@ export function LancamentosTab() {
                 >
                   {l.tipo === "receita" ? "+" : "−"} {brl(l.valor)}
                 </p>
-                <div className="flex shrink-0">
+                <div className={`flex shrink-0 ${l.origem ? "invisible" : ""}`}>
                   <button
                     className={btnMini}
                     aria-label="Editar"

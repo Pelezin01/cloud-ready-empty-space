@@ -8,7 +8,18 @@ export const LIXEIRA_KEY = "painel-lixeira-v1";
 export const DIAS_LIXEIRA = 30;
 
 export type AreaLixeira =
-  "lancamentos" | "pagar" | "recorrentes" | "pedidos" | "bens" | "dividas" | "contas" | "transf";
+  | "lancamentos"
+  | "pagar"
+  | "recorrentes"
+  | "pedidos"
+  | "bens"
+  | "dividas"
+  | "contas"
+  | "transf"
+  | "emprestimos"
+  | "produtos"
+  | "movsProduto"
+  | "cambios";
 export const NOME_AREA_LIXEIRA: Record<AreaLixeira, string> = {
   lancamentos: "Lançamento",
   pagar: "Conta a pagar",
@@ -18,6 +29,10 @@ export const NOME_AREA_LIXEIRA: Record<AreaLixeira, string> = {
   dividas: "Dívida",
   contas: "Conta bancária",
   transf: "Transferência",
+  emprestimos: "Empréstimo",
+  produtos: "Produto",
+  movsProduto: "Movimento de estoque",
+  cambios: "Operação de câmbio",
 };
 
 export type ItemLixeira = {
@@ -29,7 +44,16 @@ export type ItemLixeira = {
 };
 
 export const nomeDoItem = (i: ItemLixeira) =>
-  String(i.item["descricao"] ?? i.item["nome"] ?? i.item["id"]);
+  String(
+    i.item["descricao"] ??
+      i.item["nome"] ??
+      i.item["pessoa"] ??
+      i.item["cliente"] ??
+      `${NOME_AREA_LIXEIRA[i.area]} de ${String(i.item["data"] ?? "")
+        .split("-")
+        .reverse()
+        .join("/")}`,
+  );
 
 export function paraLixeira(
   lixo: ItemLixeira[],

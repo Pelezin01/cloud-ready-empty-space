@@ -39,6 +39,14 @@ export type Lancamento = {
   por?: Autor | undefined;
   /** Approval request this expense came from (see aprovacoes.ts). */
   pedidoId?: string | undefined;
+  /** Set on records made by the loans, products or exchange tabs: they are edited there, not here. */
+  origem?: Origem | undefined;
+};
+export type Origem = { tipo: "emprestimo" | "produto" | "cambio"; id: string };
+export const NOME_ORIGEM: Record<Origem["tipo"], string> = {
+  emprestimo: "Empréstimos",
+  produto: "Produtos",
+  cambio: "Câmbio",
 };
 
 export type Conta = { id: string; nome: string; tipo: string; inicial: number };
@@ -60,8 +68,33 @@ export const FORMAS_KEY = "painel-formas-v1";
 /** Money moved into or out of investments: it changes the bank balance but is neither spending nor income. */
 export const APLICACAO = "Aplicação em investimentos";
 export const RESGATE = "Resgate de investimentos";
+
+/** Categories the loans, products and exchange tabs use. */
+export const EMPRESTIMO_SAIDA = "Empréstimo concedido";
+export const EMPRESTIMO_VOLTA = "Devolução de empréstimo";
+export const JUROS_EMPRESTIMO = "Juros de empréstimo";
+export const ESTOQUE_COMPRA = "Compra de estoque";
+export const ESTOQUE_VOLTA = "Venda de produto (custo)";
+export const LUCRO_VENDAS = "Lucro de vendas";
+export const PREJUIZO_VENDAS = "Prejuízo em vendas";
+export const CAMBIO_RECEBIDO = "Câmbio (valor recebido)";
+export const CAMBIO_REPASSE = "Câmbio (repasse)";
+export const LUCRO_CAMBIO = "Lucro de câmbio";
+export const PREJUIZO_CAMBIO = "Prejuízo de câmbio";
+/**
+ * Money that only changes form (cash into a loan, into stock, or passing through an exchange
+ * deal): it moves balances but is neither income nor spending. Only interest and the margins count.
+ */
+export const SO_MOVIMENTO = new Set([
+  EMPRESTIMO_SAIDA,
+  EMPRESTIMO_VOLTA,
+  ESTOQUE_COMPRA,
+  ESTOQUE_VOLTA,
+  CAMBIO_RECEBIDO,
+  CAMBIO_REPASSE,
+]);
 export const foraDoResultado = (l: Pick<Lancamento, "categoria">) =>
-  l.categoria === APLICACAO || l.categoria === RESGATE;
+  l.categoria === APLICACAO || l.categoria === RESGATE || SO_MOVIMENTO.has(l.categoria);
 
 export const TIPOS_CONTA = [
   "Conta corrente",
@@ -250,6 +283,7 @@ export function resumir(lancs: Lancamento[], inicio: string, fim: string): Resum
       resgatado += l.valor;
       continue;
     }
+    if (SO_MOVIMENTO.has(l.categoria)) continue;
     if (l.tipo === "receita") {
       receitas += l.valor;
       catR.set(l.categoria, (catR.get(l.categoria) ?? 0) + l.valor);

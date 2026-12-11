@@ -30,8 +30,14 @@ export function RelatoriosTab() {
       lancs: d.lancs,
       pagar: d.pagar,
       pedidos: d.pedidos,
-      patrimonio: patrimonioEm(fim, d.saldoContasEm(fim), d.bens, d.dividas),
-      patrimonioAnterior: patrimonioEm(fimAnt, d.saldoContasEm(fimAnt), d.bens, d.dividas),
+      patrimonio: patrimonioEm(fim, d.saldoContasEm(fim), d.bens, d.dividas, d.extrasEm(fim)),
+      patrimonioAnterior: patrimonioEm(
+        fimAnt,
+        d.saldoContasEm(fimAnt),
+        d.bens,
+        d.dividas,
+        d.extrasEm(fimAnt),
+      ),
       saldos: saldosDasContas(d.contas, d.lancs, d.transf).map((s) => ({
         nome: s.nome,
         saldo: s.saldo,

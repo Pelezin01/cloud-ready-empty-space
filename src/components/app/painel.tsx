@@ -69,7 +69,7 @@ export function PainelTab({ irPara }: { irPara: (aba: string) => void }) {
   const r = resumoDoMes(d.lancs, mes),
     ant = resumoDoMes(d.lancs, somarMeses(mes, -1));
   const saldo = d.saldoContasEm();
-  const pat = patrimonioEm(d.hoje, saldo, d.bens, d.dividas);
+  const pat = patrimonioEm(d.hoje, saldo, d.bens, d.dividas, d.extrasEm(d.hoje));
   const lista = avisos({
     pagar: d.pagar,
     pedidos: d.pedidos,

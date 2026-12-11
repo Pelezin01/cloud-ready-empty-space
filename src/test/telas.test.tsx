@@ -80,6 +80,9 @@ describe("telas", () => {
       [/Contas a pagar/, /Nenhuma conta a pagar/],
       [/Aprovações/, /Nada esperando aprovação/],
       [/Contas bancárias/, /Conta principal/],
+      [/Empréstimos/, /dinheiro emprestado a juros/],
+      [/Produtos/, /Cadastre os produtos/],
+      [/Câmbio/, /compra e venda de moeda/],
       [/Patrimônio/, /Evolução do patrimônio/],
       [/Relatório/, /Relatório mensal/],
       [/Configurações/, /AB12CD34/],
@@ -188,5 +191,68 @@ describe("telas", () => {
     await act(async () => {});
     expect(screen.getAllByText(/650\.000,00/).length).toBeGreaterThan(0);
     expect(screen.getByText(/\+30\.0% desde a compra/)).toBeInTheDocument();
+  });
+
+  it("empréstimo, venda de produto e câmbio entram nas contas; só o ganho conta", async () => {
+    render(
+      <Casa eu={ana}>
+        <App />
+      </Casa>,
+    );
+    await screen.findByText(/Olá, Ana/);
+    const dialogo = async () => within(await screen.findByRole("dialog"));
+
+    aba(/Empréstimos/);
+    fireEvent.click(screen.getByRole("button", { name: /Novo empréstimo/ }));
+    digitar(/Para quem/, "João");
+    digitar(/Valor emprestado/, "1.000");
+    digitar(/Juros % ao mês/, "10");
+    fireEvent.click((await dialogo()).getByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Receber/ }));
+    digitar(/Valor recebido/, "1.100");
+    expect((await dialogo()).getByText(/são juros/)).toBeInTheDocument();
+    fireEvent.click((await dialogo()).getByRole("button", { name: "Registrar" }));
+    await act(async () => {});
+
+    aba(/Produtos/);
+    fireEvent.click(screen.getByRole("button", { name: /Novo produto/ }));
+    digitar(/^Nome/, "Vela");
+    digitar(/Preço de venda/, "30");
+    digitar(/Estoque inicial/, "10");
+    digitar(/Custo por unidade/, "10");
+    fireEvent.click((await dialogo()).getByRole("button", { name: "Salvar" }));
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole("button", { name: "Vender" })[0]!);
+    digitar(/Quantidade/, "2");
+    fireEvent.click((await dialogo()).getByRole("button", { name: "Registrar venda" }));
+    await act(async () => {});
+    expect(await screen.findByText(/lucro R\$\s40,00/)).toBeInTheDocument();
+
+    aba(/Câmbio/);
+    fireEvent.click(screen.getByRole("button", { name: /Nova operação/ }));
+    digitar(/Quantia/, "1000");
+    digitar(/Cotação de compra/, "5,40");
+    digitar(/Cotação de venda/, "5,60");
+    fireEvent.click((await dialogo()).getByRole("button", { name: "Salvar" }));
+    await act(async () => {});
+
+    aba(/Lançamentos/);
+    expect(await screen.findByText(/Juros · João/)).toBeInTheDocument();
+    expect(screen.getByText(/Lucro da venda · Vela/)).toBeInTheDocument();
+    expect(screen.getByText(/Lucro do câmbio/)).toBeInTheDocument();
+    // Interest 100 + sale margin 40 + exchange spread 200 is the only income.
+    const norm = (t: string | null) => (t ?? "").replace(/\u00a0/g, " ");
+    expect(screen.getAllByText(/R\$ 340,00/, { normalizer: norm }).length).toBeGreaterThan(0);
+
+    aba(/Contas bancárias/);
+    // 0 − 1000 lent + 1100 back + 60 sale (stock was already owned) + 5600 client − 5400 supplier
+    expect(screen.getAllByText(/R\$ 360,00/, { normalizer: norm }).length).toBeGreaterThan(0);
+
+    aba(/Empréstimos/);
+    fireEvent.click(screen.getByRole("button", { name: /Mostrar/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir empréstimo" }));
+    await act(async () => {});
+    aba(/Lançamentos/);
+    expect(screen.queryByText(/Juros · João/)).not.toBeInTheDocument();
   });
 });

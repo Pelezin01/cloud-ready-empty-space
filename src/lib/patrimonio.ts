@@ -113,8 +113,13 @@ export const ultimaAtualizacao = (b: Bem) =>
   b.avaliacoes.reduce<string | undefined>((m, a) => (!m || a.data > m ? a.data : m), undefined) ??
   b.aquisicao;
 
+/** Other assets kept by other tabs: loans still owed to the casa and product stock at cost. */
+export type Extras = { aReceber: number; estoque: number };
+const SEM_EXTRAS: Extras = { aReceber: 0, estoque: 0 };
 export type Patrimonio = {
   contas: number;
+  aReceber: number;
+  estoque: number;
   porTipo: Record<TipoBem, number>;
   bens: number;
   dividas: number;
@@ -126,6 +131,7 @@ export function patrimonioEm(
   saldoContas: number,
   bens: Bem[],
   dividas: Divida[],
+  extras: Extras = SEM_EXTRAS,
 ): Patrimonio {
   const porTipo: Record<TipoBem, number> = { investimento: 0, imovel: 0, veiculo: 0, outro: 0 };
   for (const b of bens) porTipo[b.tipo] += valorDoBem(b, ate);
@@ -134,10 +140,12 @@ export function patrimonioEm(
   const totalDividas = r2(dividas.reduce((s, d) => s + saldoDaDivida(d, ate), 0));
   return {
     contas: r2(saldoContas),
+    aReceber: r2(extras.aReceber),
+    estoque: r2(extras.estoque),
     porTipo,
     bens: totalBens,
     dividas: totalDividas,
-    liquido: r2(saldoContas + totalBens - totalDividas),
+    liquido: r2(saldoContas + extras.aReceber + extras.estoque + totalBens - totalDividas),
   };
 }
 
@@ -148,10 +156,11 @@ export function evolucao(
   saldoEm: (data: string) => number,
   bens: Bem[],
   dividas: Divida[],
+  extrasEm: (data: string) => Extras = () => SEM_EXTRAS,
 ) {
   return Array.from({ length: n }, (_, i) => somarMeses(ym, i - n + 1)).map((mes) => {
     const fim = `${mes}-31`;
-    return { mes, ...patrimonioEm(fim, saldoEm(fim), bens, dividas) };
+    return { mes, ...patrimonioEm(fim, saldoEm(fim), bens, dividas, extrasEm(fim)) };
   });
 }
 

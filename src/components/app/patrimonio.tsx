@@ -70,8 +70,8 @@ const compacto = (n: number) =>
 
 export function PatrimonioTab() {
   const d = useDados();
-  const p = patrimonioEm(d.hoje, d.saldoContasEm(), d.bens, d.dividas);
-  const ev = evolucao(d.hoje.slice(0, 7), 12, d.saldoContasEm, d.bens, d.dividas);
+  const p = patrimonioEm(d.hoje, d.saldoContasEm(), d.bens, d.dividas, d.extrasEm(d.hoje));
+  const ev = evolucao(d.hoje.slice(0, 7), 12, d.saldoContasEm, d.bens, d.dividas, d.extrasEm);
   const inicioAno = ev.find((e) => e.mes === `${d.hoje.slice(0, 4)}-01`);
   const [bem, setBem] = useState<Partial<Bem> | null>(null);
   const [div, setDiv] = useState<Partial<Divida> | null>(null);
@@ -114,7 +114,7 @@ export function PatrimonioTab() {
           valor={brl(p.dividas)}
           tom={p.dividas ? "ruim" : "neutro"}
           icone={<CreditCard size={14} />}
-          sub={`Contas bancárias: ${brl(p.contas)}`}
+          sub={`Contas bancárias: ${brl(p.contas)}${p.aReceber ? ` · Empréstimos a receber: ${brl(p.aReceber)}` : ""}${p.estoque ? ` · Estoque: ${brl(p.estoque)}` : ""}`}
         />
       </div>
       <Card titulo="Evolução do patrimônio líquido (12 meses)">

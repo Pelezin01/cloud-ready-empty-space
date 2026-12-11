@@ -138,7 +138,7 @@ export function Campo({
 }: {
   rotulo: string;
   children: ReactNode;
-  dica?: string;
+  dica?: string | undefined;
   className?: string;
 }) {
   return (
@@ -150,11 +150,18 @@ export function Campo({
   );
 }
 
-/** Money input that accepts "1.234,56" or "1234.56". */
-export const lerValor = (s: string) => {
+/** Number typed the Brazilian way, without rounding (exchange rates, percentages, quantities). */
+export const lerNumero = (s: string) => {
   const t = s.trim().replace(/[R$\s]/g, "");
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  // Brazilian style: "1.000" and "1.250.000" are thousands; a lone dot with 1–2 decimals ("12.5") is a decimal point.
+  const milhar = /^-?\d{1,3}(\.\d{3})+$/.test(t);
+  const n = Number(t.includes(",") || milhar ? t.replace(/\./g, "").replace(",", ".") : t);
+  return Number.isFinite(n) ? n : NaN;
+};
+/** Money input that accepts "1.234,56", "1.000" or "1234.56", rounded to cents. */
+export const lerValor = (s: string) => {
+  const n = lerNumero(s);
+  return Number.isNaN(n) ? NaN : Math.round(n * 100) / 100;
 };
 export const valorTexto = (n: number | undefined) => (n ? String(n).replace(".", ",") : "");
 
@@ -190,7 +197,7 @@ export function Selecao({
   valor: string;
   onChange: (v: string) => void;
   opcoes: (string | [string, string])[];
-  vazio?: string;
+  vazio?: string | undefined;
 }) {
   return (
     <select value={valor} onChange={(e) => onChange(e.target.value)} className={inp}>
