@@ -1,24 +1,26 @@
-# Cloud Ready Empty Space
+# Casa em Dia
 
-deixe um projeto em branco e ligue o CLOUD
+Plataforma para uma assistente pessoal cuidar da vida financeira da pessoa que ela atende: gastos, entradas, contas a pagar, patrimônio e relatórios, com as duas pessoas vendo os mesmos números.
 
-This project was built with [Lovable](https://lovable.dev).
+## O que tem
 
-## Build with Lovable
+- **Casa compartilhada**: a assistente cria a casa e passa um código de convite; a pessoa atendida entra com ele. Cada uma usa o próprio login.
+- **Lançamentos** de entradas e gastos com categoria, conta, forma de pagamento e quem lançou.
+- **Contas a pagar** e **recorrentes**, com lembrete de vencimento (no painel e como notificação no aparelho).
+- **Comprovantes, notas e boletos** anexados a lançamentos, contas, pedidos e bens.
+- **Aprovação de gastos**: gastos da assistente acima do limite viram pedido; a pessoa atendida aprova ou recusa.
+- **Patrimônio**: investimentos, imóveis, veículos, outros bens e dívidas, com evolução mensal do patrimônio líquido.
+- **Relatório mensal em PDF** (e planilha), com resumo em linguagem simples.
+- Contas bancárias e transferências, lixeira de 30 dias, backup, ocultar valores, tema escuro, instalável no celular (PWA).
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/007d859e-cf24-4e03-9e33-1cff804e0d2f).
+## Banco de dados
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+A migração `drizzle/migrations/0000_casa_compartilhada.sql` cria as tabelas, as regras de acesso e o bucket de comprovantes. Ela precisa ser aplicada pelo Lovable (Cloud).
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Desenvolvimento
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
+bunx vitest run
 ```
