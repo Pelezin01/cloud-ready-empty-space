@@ -111,6 +111,235 @@ export type Database = {
           },
         ]
       }
+      mkt_lancamentos: {
+        Row: {
+          anuncios: number
+          casa_id: string
+          conta: string
+          created_at: string
+          data: string
+          faturamento: number
+          id: string
+          obs: string
+          operacao: number
+          produto: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anuncios?: number
+          casa_id?: string
+          conta?: string
+          created_at?: string
+          data: string
+          faturamento?: number
+          id?: string
+          obs?: string
+          operacao?: number
+          produto: string
+          user_id?: string
+        }
+        Update: {
+          anuncios?: number
+          casa_id?: string
+          conta?: string
+          created_at?: string
+          data?: string
+          faturamento?: number
+          id?: string
+          obs?: string
+          operacao?: number
+          produto?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mkt_lancamentos_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mkt_produtos: {
+        Row: {
+          casa_id: string
+          created_at: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id?: string
+          created_at?: string
+          id?: string
+          nome: string
+          user_id?: string
+        }
+        Update: {
+          casa_id?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mkt_produtos_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mkt_resumos: {
+        Row: {
+          casa_id: string
+          created_at: string
+          id: string
+          periodo: string
+          texto: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id?: string
+          created_at?: string
+          id?: string
+          periodo: string
+          texto: string
+          user_id?: string
+        }
+        Update: {
+          casa_id?: string
+          created_at?: string
+          id?: string
+          periodo?: string
+          texto?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mkt_resumos_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_order_items: {
+        Row: {
+          casa_id: string
+          created_at: string
+          delivered_quantity: number
+          id: string
+          product_id: string | null
+          product_name: string
+          purchase_order_id: string
+          quantity: number
+          total: number
+          unit_price: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id?: string
+          created_at?: string
+          delivered_quantity?: number
+          id?: string
+          product_id?: string | null
+          product_name: string
+          purchase_order_id: string
+          quantity?: number
+          total?: number
+          unit_price?: number
+          user_id?: string
+        }
+        Update: {
+          casa_id?: string
+          created_at?: string
+          delivered_quantity?: number
+          id?: string
+          product_id?: string | null
+          product_name?: string
+          purchase_order_id?: string
+          quantity?: number
+          total?: number
+          unit_price?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_order_items_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_order_items_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          casa_id: string
+          created_at: string
+          delivery_date: string | null
+          id: string
+          notes: string | null
+          order_date: string
+          status: string
+          supplier: string | null
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id?: string
+          created_at?: string
+          delivery_date?: string | null
+          id?: string
+          notes?: string | null
+          order_date: string
+          status?: string
+          supplier?: string | null
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          casa_id?: string
+          created_at?: string
+          delivery_date?: string | null
+          id?: string
+          notes?: string | null
+          order_date?: string
+          status?: string
+          supplier?: string | null
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
