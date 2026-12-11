@@ -14,13 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      casa_storage: {
+        Row: {
+          casa_id: string
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id: string
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: string
+        }
+        Update: {
+          casa_id?: string
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "casa_storage_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      casas: {
+        Row: {
+          codigo_convite: string
+          created_at: string
+          criada_por: string
+          id: string
+          limite_aprovacao: number
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          codigo_convite?: string
+          created_at?: string
+          criada_por?: string
+          id?: string
+          limite_aprovacao?: number
+          nome: string
+        }
+        Update: {
+          codigo_convite?: string
+          created_at?: string
+          criada_por?: string
+          id?: string
+          limite_aprovacao?: number
+          nome?: string
+        }
+        Relationships: []
+      }
+      membros: {
+        Row: {
+          casa_id: string
+          created_at: string
+          email: string
+          nome: string
+          papel: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          casa_id: string
+          created_at?: string
+          email?: string
+          nome?: string
+          papel: string
+          user_id: string
+        }
+        Update: {
+          casa_id?: string
+          created_at?: string
+          email?: string
+          nome?: string
+          papel?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membros_casa_id_fkey"
+            columns: ["casa_id"]
+            isOneToOne: false
+            referencedRelation: "casas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      criar_casa: {
+        Args: { meu_nome: string; nome_casa: string; papel?: string }
+        Returns: {
+          codigo_convite: string
+          created_at: string
+          criada_por: string
+          id: string
+          limite_aprovacao: number
+          nome: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "casas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      entrar_na_casa: {
+        Args: { codigo: string; meu_nome: string }
+        Returns: string
+      }
+      meu_papel: { Args: Record<PropertyKey, never>; Returns: string }
+      minha_casa: { Args: Record<PropertyKey, never>; Returns: string }
+      novo_codigo_convite: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never
