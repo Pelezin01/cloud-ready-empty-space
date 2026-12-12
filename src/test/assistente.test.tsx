@@ -184,4 +184,29 @@ describe("camada da assistente", () => {
     irPara("Aprovações");
     expect(screen.getByText(/Nada esperando aprovação/)).toBeTruthy();
   });
+
+  it("alavancagem: o valor pego entra na conta, assinado por quem lançou, e aparece no patrimônio como dívida", async () => {
+    localStorage.clear();
+    localStorage.setItem("painel-exemplos-removidos-v1", "1");
+    localStorage.setItem("painel-exemplos-removidos-v1-estoque", "1");
+    localStorage.setItem("painel-compras-reclassificadas-v1", "1");
+    localStorage.setItem("painel-contas-v1", JSON.stringify({ contas: [{ id: "banco", nome: "Banco PJ", tipo: "Banco", inicial: 0 }], transf: [] }));
+    await abrir();
+    irPara("Alavancagem");
+    fireEvent.change(screen.getByLabelText("De quem foi pego"), { target: { value: "Banco X" } });
+    fireEvent.change(screen.getByLabelText("Valor pego (R$)"), { target: { value: "10000" } });
+    const venc = new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10);
+    fireEvent.change(screen.getByLabelText("Prazo para pagar"), { target: { value: venc } });
+    fireEvent.change(screen.getByLabelText("Juros % ao mês"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Parcelas"), { target: { value: "6" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Adicionar alavancagem" })); });
+    const [a] = JSON.parse(localStorage.getItem("painel-alavancagem-v1")!);
+    expect(a).toMatchObject({ credor: "Banco X", valor: 10000, juros: 2, parcelas: 6, conta: "banco", por: { nome: "Ana" } });
+    expect(screen.getAllByText("Banco X").length).toBeGreaterThan(0);
+
+    irPara("Contas");
+    expect(screen.getAllByText("R$ 10.000,00").length).toBeGreaterThan(0);
+    irPara("Patrimônio");
+    expect(screen.getByText(/Alavancagem R\$/)).toBeTruthy();
+  });
 });

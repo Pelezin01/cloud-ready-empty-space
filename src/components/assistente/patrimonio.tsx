@@ -102,6 +102,7 @@ export function PatrimonioTab({
   saldoContas,
   estoque,
   aReceber,
+  alavancagem = 0,
 }: {
   bens: Bem[];
   setBens: (f: (b: Bem[]) => Bem[]) => void;
@@ -110,6 +111,8 @@ export function PatrimonioTab({
   saldoContas: number;
   estoque: number;
   aReceber: number;
+  /** Still owed on money the business borrowed (Alavancagem tab). */
+  alavancagem?: number;
 }) {
   const hoje = hojeLocal();
   const [bem, setBem] = useState<Partial<Bem> | null>(null);
@@ -120,7 +123,7 @@ export function PatrimonioTab({
   const ativos = bens.filter((b) => !b.vendidoEm);
   const totalBens = ativos.reduce((s, b) => s + valorDoBem(b, hoje), 0);
   const abertas = dividas.filter((d) => !d.quitadaEm);
-  const totalDividas = abertas.reduce((s, d) => s + saldoDaDivida(d, hoje), 0);
+  const totalDividas = abertas.reduce((s, d) => s + saldoDaDivida(d, hoje), 0) + alavancagem;
   const liquido = saldoContas + estoque + aReceber + totalBens - totalDividas;
 
   return (
@@ -146,7 +149,7 @@ export function PatrimonioTab({
           label="Dívidas"
           valor={brl(totalDividas)}
           tom={totalDividas ? "text-destructive" : ""}
-          sub={`${abertas.length} em aberto`}
+          sub={`${abertas.length} em aberto${alavancagem ? ` · Alavancagem ${brl(alavancagem)}` : ""}`}
         />
       </section>
 

@@ -82,7 +82,8 @@ export function AportesSecao({
         <p className="rounded-lg bg-muted/50 px-3 py-2">
           <b className="text-foreground">Alavancagem</b> é dinheiro de terceiros (empréstimo de
           banco, financiamento, crédito) que a empresa vai devolver. Também entra na conta{" "}
-          <b className="text-foreground">sem contar como receita</b>.
+          <b className="text-foreground">sem contar como receita</b>. Para acompanhar juros, prazo e pagamentos, use a aba{" "}
+          <b className="text-foreground">Alavancagem</b>.
         </p>
       </div>
       <form onSubmit={registrar} className="grid gap-3 md:grid-cols-3 lg:grid-cols-6 lg:items-end">

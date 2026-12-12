@@ -86,6 +86,17 @@ import {
   roasAbaixoDaMeta,
 } from "@/lib/marketing-metricas";
 import { EmprestimosTab } from "@/components/emprestimos";
+import { AlavancagemTab } from "@/components/alavancagem";
+import {
+  ALAVANCAGEM_KEY,
+  CAT_JUROS_ALAVANCAGEM,
+  carregarAlavancagem,
+  jurosPagos,
+  movimentosAlavancagem,
+  saidasPrevistas,
+  totalDevido,
+  type Alavancagem,
+} from "@/lib/alavancagem";
 import {
   carregarEmprestimos,
   EMPRESTIMOS_KEY,
@@ -93,7 +104,7 @@ import {
   movimentosEmprestimos,
   type Emprestimo,
 } from "@/lib/loans";
-import { brl, hojeLocal, MESES, pct, uid } from "@/lib/formatar";
+import { brl, hojeLocal, MESES, pct, somarDias, uid } from "@/lib/formatar";
 import { CatsCtx, ContasCtx, FormasCtx, MercadoCtx } from "@/components/painel/contextos";
 import { Card, Donut, Kpi } from "@/components/painel/ui";
 import { tip } from "@/components/painel/graficos";
@@ -238,6 +249,7 @@ type Aba =
   | "pedidos"
   | "contatos"
   | "emprestimos"
+  | "alavancagem"
   | "marketing"
   | "relatorios"
   | "categorias"
@@ -443,6 +455,15 @@ function Dashboard() {
   useEffect(() => {
     if (empOk) localStorage.setItem(EMPRESTIMOS_KEY, JSON.stringify(emprestimos));
   }, [emprestimos, empOk]);
+  const [alavancagem, setAlavancagem] = useState<Alavancagem[]>([]);
+  const [alavOk, setAlavOk] = useState(false);
+  useEffect(() => {
+    setAlavancagem(carregarAlavancagem(localStorage.getItem(ALAVANCAGEM_KEY)));
+    setAlavOk(true);
+  }, []);
+  useEffect(() => {
+    if (alavOk) localStorage.setItem(ALAVANCAGEM_KEY, JSON.stringify(alavancagem));
+  }, [alavancagem, alavOk]);
   const [formas, setFormas] = useState<string[]>(FORMAS_PADRAO);
   const [formasOk, setFormasOk] = useState(false);
   useEffect(() => {
@@ -609,6 +630,7 @@ function Dashboard() {
   useObservar("contas", contas, contasOk, auditoria);
   useObservar("transf", transf, contasOk, auditoria);
   useObservar("emprestimos", emprestimos, empOk, auditoria);
+  useObservar("alavancagem", alavancagem, alavOk, auditoria);
   useObservar("pagar", pagar, pagarOk, auditoria);
   useObservar("recorrentes", recorrentes, recOk, auditoria);
   useObservar("contatos", contatos, contatosOk, auditoria);
@@ -653,6 +675,8 @@ function Dashboard() {
         return repor(setTransf, it as unknown as Transf);
       case "emprestimos":
         return repor(setEmprestimos, it as unknown as Emprestimo);
+      case "alavancagem":
+        return repor(setAlavancagem, it as unknown as Alavancagem);
       case "aportes":
         return repor(setAportes, it as unknown as Aporte);
       case "pagar":
@@ -868,7 +892,13 @@ function Dashboard() {
     ...jurosRecebidos(emprestimos),
   ];
   // Exchange fees are expenses that move no account (the transfer already did).
-  const todasD = [...despesas, ...despMkt, ...despesasDeTaxas(transf, contasC)];
+  // Interest paid on borrowed money (alavancagem) is an expense; the principal is not.
+  const todasD = [
+    ...despesas,
+    ...despMkt,
+    ...despesasDeTaxas(transf, contasC),
+    ...jurosPagos(alavancagem, hoje),
+  ];
   const V = todasV.filter((v) => dentroPeriodo(v.data, intervalo));
   const futuro = receber.filter((r) => restaDe(r) > 0);
   // Purchases leave the account but are already counted as product cost at sale time.
@@ -882,7 +912,10 @@ function Dashboard() {
       ...movimentosDeContas({ contas: contasC, vendas: todasV, despesas: todasD, transf }),
       ...emMoedaDaConta(
         contasC,
-        movimentosEmprestimos(emprestimos, (c) => contaDaLista(contasC, c)),
+        [
+          ...movimentosEmprestimos(emprestimos, (c) => contaDaLista(contasC, c)),
+          ...movimentosAlavancagem(alavancagem, hoje, (c) => contaDaLista(contasC, c)),
+        ],
       ),
       ...movimentosAportes(aportes, contasC, (c) => contaDaLista(contasC, c)),
     ].sort((a, b) => b.data.localeCompare(a.data)),
@@ -1011,12 +1044,22 @@ function Dashboard() {
   // Bills in another currency enter the forecast at today's rate.
   const pagarHoje = pagar.map((c) => (c.pagoEm ? c : emReaisHoje(c, cotacaoMoeda)));
   const recorrentesHoje = recorrentes.map((r) => emReaisHoje(r, cotacaoMoeda));
+  // Borrowed money still owed shows up as bills in the forecast (each open installment).
+  const parcelasAlav: ContaPagar[] = saidasPrevistas(alavancagem, hoje).map((p, i) => ({
+    id: `alav-${i}-${p.vencimento}`,
+    descricao: `Alavancagem · ${p.credor} (${p.descricao})`,
+    valor: p.valor,
+    vencimento: p.vencimento,
+    tipo: CAT_JUROS_ALAVANCAGEM,
+  }));
+  const pagarComAlav = [...pagarHoje, ...parcelasAlav];
+  const devidoAlav = totalDevido(alavancagem, hoje);
   const fluxo30 = projetarFluxo({
     saldoAtual: saldoContas,
     hoje,
     dias: 30,
     receber: receberAbertos,
-    pagar: pagarHoje,
+    pagar: pagarComAlav,
     recorrentes: recorrentesHoje,
     emprestimos: emprestimosAbertos,
   });
@@ -1213,6 +1256,7 @@ function Dashboard() {
     ["pedidos", "Pedidos", ShoppingCart],
     ["contatos", "Clientes e fornecedores", Users],
     ["emprestimos", "Empréstimos", Landmark],
+    ["alavancagem", "Alavancagem", TrendingUp],
     ["marketing", "Marketing digital", Megaphone],
     ["patrimonio", "Patrimônio", Gem],
     ["relatorios", "Relatórios", FileBarChart],
@@ -1350,6 +1394,7 @@ function Dashboard() {
                       setBens={setBens}
                       dividas={dividas}
                       setDividas={setDividas}
+                      alavancagem={devidoAlav}
                       saldoContas={saldoContas}
                       estoque={estoque.reduce((s, p) => s + Math.max(0, p.qtd) * p.custo, 0)}
                       aReceber={
@@ -1458,6 +1503,15 @@ function Dashboard() {
                       onVendaFiado={registrarVenda}
                     />
                   )}
+                  {aba === "alavancagem" && (
+                    <AlavancagemTab
+                      hoje={hoje}
+                      itens={alavancagem}
+                      setItens={setAlavancagem}
+                      contas={contas}
+                      eu={eu}
+                    />
+                  )}
                   {aba === "emprestimos" && (
                     <EmprestimosTab
                       hoje={hojeLocal()}
@@ -1485,7 +1539,7 @@ function Dashboard() {
                       receber={receberAbertos}
                       emprestimosAReceber={emprestimosAbertos.reduce((s, e) => s + e.resta, 0)}
                       estoque={estoque}
-                      pagar={pagar}
+                      pagar={[...pagar, ...parcelasAlav.filter((p) => p.vencimento <= somarDias(hoje, 365))]}
                       primeiroNegativo={fluxo30.primeiroNegativo}
                       limites={limites}
                       setLimites={setLimites}
@@ -1496,7 +1550,7 @@ function Dashboard() {
                     <FluxoTab
                       saldoAtual={saldoContas}
                       receber={receberAbertos}
-                      pagar={pagarHoje}
+                      pagar={pagarComAlav}
                       recorrentes={recorrentesHoje}
                       emprestimos={emprestimosAbertos}
                     />

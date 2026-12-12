@@ -18,6 +18,7 @@ export type Area =
   | "receber"
   | "estoque"
   | "emprestimos"
+  | "alavancagem"
   | "contas"
   | "pagar"
   | "recorrentes"
@@ -33,6 +34,7 @@ export const NOME_AREA: Record<Area, string> = {
   receber: "Conta a receber",
   estoque: "Produto",
   emprestimos: "Empréstimo",
+  alavancagem: "Alavancagem",
   contas: "Conta",
   pagar: "Conta a pagar",
   recorrentes: "Recorrente",
@@ -103,6 +105,8 @@ export function descreverItem(
       return { descricao: s(x["produto"]) };
     case "emprestimos":
       return { descricao: `Empréstimo para ${s(x["pessoa"])}`, valor: n(x["valor"]) };
+    case "alavancagem":
+      return { descricao: `Alavancagem · ${s(x["credor"])}`, valor: n(x["valor"]) };
     case "contas":
       return { descricao: s(x["nome"]) };
     case "pagar":
