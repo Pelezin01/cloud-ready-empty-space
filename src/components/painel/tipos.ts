@@ -1,3 +1,4 @@
+import type { Ouro } from "@/lib/ouro";
 import type { Anexo, Autor } from "@/lib/papel";
 import { COMPRA } from "@/lib/financial-storage";
 import { DISTRIBUICAO, PRO_LABORE } from "@/lib/partner-withdrawals";
@@ -67,6 +68,8 @@ export type Estoque = {
   preco: number;
   minimo?: number | undefined;
   sku?: string | undefined;
+  /** Gold piece: karat and weight per piece (stock still counts pieces). */
+  ouro?: Ouro | undefined;
 };
 export type Pagamento = {
   id: string;

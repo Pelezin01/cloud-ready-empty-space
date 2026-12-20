@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { fmtGramas } from "@/lib/ouro";
 import { X } from "lucide-react";
 import { criarCambio, criarCambioDireto } from "@/lib/exchange";
 import type { Despesa } from "@/lib/partner-withdrawals";
@@ -359,7 +360,7 @@ export function Modal({
                   <option value="">Sem produto</option>
                   {estoque.map((x) => (
                     <option key={x.id} value={x.id}>
-                      {x.produto} ({x.qtd} un.)
+                      {`${x.produto}${x.ouro ? ` · ${x.ouro.quilate} ${fmtGramas(x.ouro.gramas)}` : ""} (${x.qtd} un.)`}
                     </option>
                   ))}
                 </select>

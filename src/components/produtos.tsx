@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { entradaEstoque } from "@/lib/stock-entry";
+import { fmtGramas, gramasEmEstoque, porGrama, QUILATES, rotuloOuro, type Ouro } from "@/lib/ouro";
 import type { Despesa } from "@/lib/partner-withdrawals";
 
 export type Produto = {
@@ -23,6 +24,8 @@ export type Produto = {
   preco: number;
   minimo?: number | undefined;
   sku?: string | undefined;
+  /** Gold piece: karat and weight per piece. */
+  ouro?: Ouro | undefined;
 };
 type Mov = {
   id: string;
@@ -39,6 +42,181 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 const inp = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 const uid = () => Math.random().toString(36).slice(2, 10);
 const minimoDe = (p: Produto) => p.minimo ?? 5;
+/** Gold fields from the product form, when "Peça de ouro" is on. */
+const ouroDoForm = (f: FormData): Ouro | undefined =>
+  f.get("ehOuro")
+    ? { quilate: String(f.get("quilate") || "18k"), gramas: Number(f.get("gramas")) || 0 }
+    : undefined;
+const arred = (n: number) => String(Math.round(n * 100) / 100);
+
+/** Product form fields. A gold piece takes karat and weight; prices can be typed per gram or per piece. */
+function CamposProduto({ p }: { p?: Produto | undefined }) {
+  const [ehOuro, setEhOuro] = useState(!!p?.ouro);
+  const [gramas, setGramas] = useState(p?.ouro ? String(p.ouro.gramas) : "");
+  const [custo, setCusto] = useState(p ? String(p.custo) : "");
+  const [preco, setPreco] = useState(p ? String(p.preco) : "");
+  const [minimo, setMinimo] = useState(String(p ? minimoDe(p) : 5));
+  const g = Number(gramas) || 0;
+  const porG = (v: string) => (g > 0 && Number(v) > 0 ? Number(v) / g : null);
+  const custoG = porG(custo);
+  const [precoG, setPrecoG] = useState(() => {
+    const v = porG(preco);
+    return v === null ? "" : arred(v);
+  });
+  const mudarGramas = (v: string) => {
+    setGramas(v);
+    const n = Number(v) || 0;
+    // The price per gram leads: a new weight recalculates the piece price.
+    if (n > 0 && Number(precoG) > 0) setPreco(arred(Number(precoG) * n));
+    else if (n > 0 && Number(preco) > 0) setPrecoG(arred(Number(preco) / n));
+  };
+  return (
+    <>
+      <label className="text-sm">
+        Nome
+        <input
+          name="produto"
+          required
+          defaultValue={p?.produto}
+          placeholder={ehOuro ? "Ex: Pulseira de ouro" : "Ex: Vela aromática"}
+          className={inp}
+        />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="ehOuro"
+          checked={ehOuro}
+          onChange={(e) => {
+            setEhOuro(e.target.checked);
+            // Gold pieces are usually unique: a minimum of 5 would flag every piece as low stock.
+            if (!p && e.target.checked && minimo === "5") setMinimo("0");
+          }}
+        />
+        Peça de ouro (pesada em gramas)
+      </label>
+      {ehOuro && (
+        <div className="grid grid-cols-2 gap-3 rounded-lg border border-amber-300/60 bg-amber-50/50 p-3 dark:border-amber-800/60 dark:bg-amber-950/20">
+          <label className="text-sm">
+            Quilate
+            <select name="quilate" defaultValue={p?.ouro?.quilate ?? "18k"} className={inp}>
+              {QUILATES.map((q) => (
+                <option key={q}>{q}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Peso da peça (g)
+            <input
+              name="gramas"
+              type="number"
+              step="any"
+              min="0.01"
+              required
+              value={gramas}
+              onChange={(e) => mudarGramas(e.target.value)}
+              placeholder="Ex: 10"
+              className={inp}
+            />
+          </label>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-sm">
+          SKU / Código
+          <input name="sku" defaultValue={p?.sku} placeholder="Opcional" className={inp} />
+        </label>
+        <label className="text-sm">
+          {ehOuro ? "Valor pago pela peça (R$)" : "Custo unitário (R$)"}
+          <input
+            name="custo"
+            type="number"
+            step="any"
+            min="0"
+            value={custo}
+            onChange={(e) => setCusto(e.target.value)}
+            placeholder={ehOuro ? "Ex: 4900" : undefined}
+            className={inp}
+          />
+          {ehOuro && (
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {custoG === null ? (
+                "Custo por grama aparece aqui"
+              ) : (
+                <>
+                  = <b className="text-foreground">{brl(custoG)}</b> por g
+                </>
+              )}
+            </span>
+          )}
+        </label>
+        {ehOuro && (
+          <label className="text-sm">
+            Preço de venda por g (R$)
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={precoG}
+              onChange={(e) => {
+                setPrecoG(e.target.value);
+                if (g > 0) setPreco(e.target.value ? arred((Number(e.target.value) || 0) * g) : "");
+              }}
+              placeholder="Opcional"
+              className={inp}
+            />
+          </label>
+        )}
+        <label className="text-sm">
+          {ehOuro ? "Preço de venda da peça (R$)" : "Preço de venda (R$)"}
+          <input
+            name="preco"
+            type="number"
+            step="any"
+            min="0"
+            required
+            value={preco}
+            onChange={(e) => {
+              setPreco(e.target.value);
+              const v = porG(e.target.value);
+              setPrecoG(v === null ? "" : arred(v));
+            }}
+            className={inp}
+          />
+        </label>
+        <label className="text-sm">
+          {ehOuro
+            ? p
+              ? "Peças em estoque"
+              : "Quantidade de peças"
+            : p
+              ? "Estoque"
+              : "Estoque inicial"}
+          <input
+            name="qtd"
+            type="number"
+            step="any"
+            min="0"
+            defaultValue={p?.qtd ?? (ehOuro ? 1 : 0)}
+            key={ehOuro && !p ? "ouro" : "un"}
+            className={inp}
+          />
+        </label>
+        <label className="text-sm">
+          Estoque mínimo
+          <input
+            name="minimo"
+            type="number"
+            min="0"
+            value={minimo}
+            onChange={(e) => setMinimo(e.target.value)}
+            className={inp}
+          />
+        </label>
+      </div>
+    </>
+  );
+}
 
 export function ProdutosTab({
   itens,
@@ -66,6 +244,7 @@ export function ProdutosTab({
   const [ok, setOk] = useState(false);
   const [qtdE, setQtdE] = useState("");
   const [totalE, setTotalE] = useState("");
+  const [prodE, setProdE] = useState("");
   useEffect(() => {
     setMovs(JSON.parse(localStorage.getItem(MOVS) || "[]"));
     setOk(true);
@@ -107,6 +286,7 @@ export function ProdutosTab({
       custo: Number(f.get("custo")) || 0,
       preco: Number(f.get("preco")) || 0,
       minimo: Number(f.get("minimo")) || 0,
+      ouro: ouroDoForm(f),
     };
     setItens((s) => [...s, p]);
     if (p.qtd > 0)
@@ -136,6 +316,7 @@ export function ProdutosTab({
       custo: Number(f.get("custo")) || 0,
       preco: Number(f.get("preco")) || 0,
       minimo: Number(f.get("minimo")) || 0,
+      ouro: ouroDoForm(f),
     };
     setItens((s) => s.map((x) => (x.id === p.id ? p : x)));
     setEditando(null);
@@ -157,6 +338,7 @@ export function ProdutosTab({
     setEntrada(false);
     setQtdE("");
     setTotalE("");
+    setProdE("");
   }
   const contaSelect = (
     <>
@@ -181,71 +363,13 @@ export function ProdutosTab({
       </label>
     </>
   );
-  const campos = (p?: Produto) => (
-    <>
-      <label className="text-sm">
-        Nome
-        <input
-          name="produto"
-          required
-          defaultValue={p?.produto}
-          placeholder="Ex: Vela aromática"
-          className={inp}
-        />
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm">
-          SKU / Código
-          <input name="sku" defaultValue={p?.sku} placeholder="Opcional" className={inp} />
-        </label>
-        <label className="text-sm">
-          Preço de venda (R$)
-          <input
-            name="preco"
-            type="number"
-            step="any"
-            min="0"
-            required
-            defaultValue={p?.preco}
-            className={inp}
-          />
-        </label>
-        <label className="text-sm">
-          Custo unitário (R$)
-          <input
-            name="custo"
-            type="number"
-            step="any"
-            min="0"
-            defaultValue={p?.custo}
-            className={inp}
-          />
-        </label>
-        <label className="text-sm">
-          {p ? "Estoque" : "Estoque inicial"}
-          <input
-            name="qtd"
-            type="number"
-            step="any"
-            min="0"
-            defaultValue={p?.qtd ?? 0}
-            className={inp}
-          />
-        </label>
-        <label className="text-sm">
-          Estoque mínimo
-          <input
-            name="minimo"
-            type="number"
-            min="0"
-            defaultValue={p ? minimoDe(p) : 5}
-            className={inp}
-          />
-        </label>
-      </div>
-    </>
-  );
   const unit = Number(qtdE) > 0 && Number(totalE) > 0 ? Number(totalE) / Number(qtdE) : null;
+  const ouroE = (itens.find((x) => x.id === prodE) ?? itens[0])?.ouro;
+  const unitG = unit === null ? null : porGrama(unit, ouroE);
+  const gramasTotal = gramasEmEstoque(visiveis);
+  const temOuro = itens.some((p) => p.ouro);
+  const nomeComOuro = (p: Produto) =>
+    p.ouro ? `${p.produto} · ${p.ouro.quilate} ${fmtGramas(p.ouro.gramas)}` : p.produto;
 
   return (
     <div className="space-y-6">
@@ -276,6 +400,9 @@ export function ProdutosTab({
           <p className="font-display text-sm font-bold sm:text-2xl">
             {visiveis.reduce((s, p) => s + p.qtd, 0).toLocaleString("pt-BR")} un.
           </p>
+          {temOuro && (
+            <p className="mt-1 text-xs text-muted-foreground">{fmtGramas(gramasTotal)} de ouro</p>
+          )}
           {ocultos.size > 0 && (
             <p className="mt-1 text-xs text-muted-foreground">
               {ocultos.size} produto(s) oculto(s)
@@ -344,6 +471,11 @@ export function ProdutosTab({
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{p.produto}</p>
+                      {p.ouro && (
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                          {rotuloOuro(p.ouro)}
+                        </p>
+                      )}
                       {p.sku && <p className="text-xs text-muted-foreground">SKU: {p.sku}</p>}
                     </div>
                   </div>
@@ -386,6 +518,14 @@ export function ProdutosTab({
                   <span className="text-right font-semibold">{brl(p.preco)}</span>
                   <span className="text-muted-foreground">Custo</span>
                   <span className="text-right">{brl(p.custo)}</span>
+                  {p.ouro && porGrama(p.custo, p.ouro) !== null && (
+                    <>
+                      <span className="text-muted-foreground">Custo por g</span>
+                      <span className="text-right">{brl(porGrama(p.custo, p.ouro)!)}</span>
+                      <span className="text-muted-foreground">Preço por g</span>
+                      <span className="text-right">{brl(porGrama(p.preco, p.ouro)!)}</span>
+                    </>
+                  )}
                   <span className="text-muted-foreground">Lucro un.</span>
                   <span
                     className={`text-right font-semibold ${lucro >= 0 ? "text-primary" : "text-destructive"}`}
@@ -462,7 +602,7 @@ export function ProdutosTab({
             <DialogTitle>Novo produto</DialogTitle>
           </DialogHeader>
           <form onSubmit={criar} className="grid gap-3">
-            {campos()}
+            <CamposProduto />
             {contaSelect}
             <button className="rounded-lg bg-primary py-2 font-semibold text-primary-foreground">
               Cadastrar produto
@@ -483,7 +623,7 @@ export function ProdutosTab({
           </DialogHeader>
           {editando && (
             <form key={editando.id} onSubmit={salvar} className="grid gap-3">
-              {campos(editando)}
+              <CamposProduto p={editando} />
               <p className="text-xs text-muted-foreground">
                 Editar não mexe no saldo das contas. Para compras novas use "Entrada de estoque".
               </p>
@@ -503,10 +643,16 @@ export function ProdutosTab({
           <form onSubmit={darEntrada} className="grid gap-3">
             <label className="text-sm">
               Produto
-              <select name="produto" required className={inp}>
+              <select
+                name="produto"
+                required
+                value={prodE || itens[0]?.id}
+                onChange={(e) => setProdE(e.target.value)}
+                className={inp}
+              >
                 {itens.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.produto} ({p.qtd} un.)
+                    {nomeComOuro(p)} ({p.qtd} un.)
                   </option>
                 ))}
               </select>
@@ -540,8 +686,14 @@ export function ProdutosTab({
             </div>
             {unit !== null && (
               <p className="text-sm text-muted-foreground">
-                Custo unitário desta compra: <b className="text-foreground">{brl(unit)}</b> — o
-                custo do produto vira a média ponderada.
+                Custo unitário desta compra: <b className="text-foreground">{brl(unit)}</b>
+                {unitG !== null && (
+                  <>
+                    {" "}
+                    (<b className="text-foreground">{brl(unitG)}</b> por g)
+                  </>
+                )}{" "}
+                — o custo do produto vira a média ponderada.
               </p>
             )}
             {contaSelect}
