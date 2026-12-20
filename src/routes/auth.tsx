@@ -91,7 +91,7 @@ function AuthPage() {
     setMsg("");
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/redefinir-senha`,
+      redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
     if (error) {
@@ -124,7 +124,7 @@ function AuthPage() {
         </div>
         <div>
           <h1 className="font-display text-2xl font-bold">
-            {modo === "entrar" ? "Entrar" : "Criar conta"}
+            {esqueci ? "Esqueci minha senha" : modo === "entrar" ? "Entrar" : "Criar conta"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {modo === "entrar"
@@ -140,6 +140,7 @@ function AuthPage() {
             <input
               type="email"
               required
+              aria-label="E-mail"
               placeholder="E-mail"
               autoComplete="email"
               value={email}
@@ -169,6 +170,7 @@ function AuthPage() {
             <input
               type="email"
               required
+              aria-label="E-mail"
               placeholder="E-mail"
               autoComplete="email"
               value={email}
@@ -217,8 +219,8 @@ function AuthPage() {
             </button>
           </form>
         )}
-        {erro && <p className="text-sm text-destructive">{erro}</p>}
-        {msg && <p className="text-sm text-primary">{msg}</p>}
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+        {msg && <p role="status" className="text-sm text-primary">{msg}</p>}
         <p className="text-center text-xs text-muted-foreground">
           Os dados ficam visíveis só para a assistente e a pessoa atendida do mesmo painel.
         </p>
