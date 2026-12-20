@@ -7,21 +7,11 @@ import { notificacoesSuportadas, pedirPermissao } from "@/lib/lembretes";
 import { brl } from "@/lib/formatar";
 import { avisar } from "@/lib/avisar";
 
-const lerValor = (s: string) => {
-  const t = s.trim().replace(/[R$\s]/g, "");
-  const milhar = /^-?\d{1,3}(\.\d{3})+$/.test(t);
-  const n = Number(t.includes(",") || milhar ? t.replace(/\./g, "").replace(",", ".") : t);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
-};
-
-/** Who uses the panel, the invite code for the second person, and the approval limit. */
+/** Who uses the panel and the invite code for the second person. */
 export function EquipeTab() {
   const { sessao, recarregar } = useSessao();
   const souAssistente = sessao.eu.papel === "assistente";
   const [nomeCasa, setNomeCasa] = useState(sessao.casa.nome);
-  const [limite, setLimite] = useState(
-    sessao.casa.limite_aprovacao ? String(sessao.casa.limite_aprovacao).replace(".", ",") : "",
-  );
   const [meuNome, setMeuNome] = useState(sessao.eu.nome);
   const [salvando, setSalvando] = useState(false);
   const [permissao, setPermissao] = useState(() =>
@@ -37,14 +27,8 @@ export function EquipeTab() {
     try {
       if (meuNome.trim() && meuNome.trim() !== sessao.eu.nome)
         await salvarMeuNome(sessao.eu.user_id, meuNome.trim());
-      if (souAssistente) {
-        const l = limite.trim() ? lerValor(limite) : 0;
-        if (!(l >= 0)) throw new Error("Limite inválido");
-        await salvarCasa(sessao.casa.id, {
-          nome: nomeCasa.trim() || sessao.casa.nome,
-          limite_aprovacao: l,
-        });
-      }
+      if (souAssistente)
+        await salvarCasa(sessao.casa.id, { nome: nomeCasa.trim() || sessao.casa.nome });
       await recarregar();
       avisar("sucesso", "Salvo");
     } catch (err) {
@@ -66,23 +50,6 @@ export function EquipeTab() {
             disabled={!souAssistente}
             className={inp}
           />
-        </label>
-        <label className="block text-sm">
-          Aprovação de gastos a partir de (R$)
-          <input
-            inputMode="decimal"
-            placeholder="0 = sem aprovação"
-            value={limite}
-            onChange={(e) => setLimite(e.target.value)}
-            disabled={!souAssistente}
-            className={inp}
-          />
-          <span className="mt-1 block text-xs text-muted-foreground">
-            {sessao.casa.limite_aprovacao > 0
-              ? `Hoje: gastos da assistente a partir de ${brl(sessao.casa.limite_aprovacao)} viram pedido de aprovação.`
-              : "Hoje: sem aprovação obrigatória."}
-            {!souAssistente && " Quem altera é a assistente, combinando com você."}
-          </span>
         </label>
         <label className="block text-sm">
           Meu nome
@@ -158,8 +125,7 @@ export function EquipeTab() {
       <section className="space-y-2 rounded-xl border border-border bg-card p-5 lg:col-span-2">
         <h2 className="font-display text-lg font-semibold">Lembretes neste aparelho</h2>
         <p className="text-sm text-muted-foreground">
-          Avisos de contas perto do vencimento e de pedidos de aprovação, uma vez por dia, quando o
-          painel é aberto.
+          Avisos de contas perto do vencimento, uma vez por dia, quando o painel é aberto.
         </p>
         {permissao === "granted" ? (
           <p className="text-sm text-emerald-700 dark:text-emerald-400">

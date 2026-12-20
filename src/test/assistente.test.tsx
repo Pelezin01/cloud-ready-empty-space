@@ -1,6 +1,6 @@
 /**
- * The assistant layer on top of the panel: an expense above the limit becomes an approval request,
- * the person served approves it, the assistant registers it, and every record shows who made it.
+ * The assistant layer on top of the panel: every record shows who made it, expenses go straight
+ * into the accounts (there is no approval step), and the assistant tabs open.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -95,70 +95,31 @@ const irPara = (aba: string) =>
   );
 
 describe("camada da assistente", () => {
-  it("gasto acima do limite vira pedido, a pessoa atendida aprova e a assistente registra", async () => {
+  it("um gasto alto entra direto, sem pedido de aprovação, e não existe aba de aprovações", async () => {
     localStorage.clear();
     localStorage.setItem("painel-exemplos-removidos-v1", "1");
     localStorage.setItem("painel-exemplos-removidos-v1-estoque", "1");
     localStorage.setItem("painel-compras-reclassificadas-v1", "1");
     sessao().casa.limite_aprovacao = 500;
-
-    // Ana (assistant) types a R$ 1.200 expense: it becomes a request, not an expense.
-    const a = await abrir();
+    await abrir();
+    expect(nav().queryByRole("button", { name: /Aprovações/ })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: /Nova transação|Novo lançamento/ })[0]!);
     fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "despesa" } });
     fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Notebook novo" } });
     fireEvent.change(screen.getByLabelText(/^Valor/), { target: { value: "1200" } });
-    expect(screen.getByText(/precisa de aprovação/)).toBeTruthy();
+    expect(screen.queryByText(/precisa de aprovação/)).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Pedir aprovação" }));
+      fireEvent.click(screen.getByRole("button", { name: "Salvar transação" }));
     });
-    expect(JSON.parse(localStorage.getItem("painel-financeiro-v1")!).despesas).toHaveLength(0);
-    expect(JSON.parse(localStorage.getItem("painel-aprovacoes-v1")!)[0]).toMatchObject({
-      descricao: "Notebook novo",
-      valor: 1200,
-      status: "pendente",
-      por: { nome: "Ana" },
-    });
-    a.unmount();
-
-    // Rui (person served) sees it waiting and approves.
-    sessao().eu = RUI;
-    const r = await abrir();
-    expect(screen.getByText(/1 gasto\(s\) esperando sua aprovação/)).toBeTruthy();
-    irPara("Aprovações");
-    fireEvent.click(screen.getByRole("button", { name: /Aprovar/ }));
-    await act(async () => {
-      fireEvent.click(
-        within(await screen.findByRole("dialog")).getByRole("button", { name: "Aprovar" }),
-      );
-    });
-    r.unmount();
-
-    // Ana registers the approved expense: now it is an expense, signed by her and linked to the request.
-    sessao().eu = ANA;
-    await abrir();
-    irPara("Aprovações");
-    fireEvent.click(screen.getByRole("button", { name: /Registrar o gasto/ }));
-    await act(async () => {
-      fireEvent.click(
-        within(await screen.findByRole("dialog")).getByRole("button", { name: "Registrar" }),
-      );
-    });
-    const [d] = JSON.parse(localStorage.getItem("painel-financeiro-v1")!).despesas;
-    expect(d).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("painel-financeiro-v1")!).despesas[0]).toMatchObject({
       descricao: "Notebook novo",
       valor: 1200,
       por: { nome: "Ana", papel: "assistente" },
-      pedidoId: expect.any(String),
     });
-    expect(JSON.parse(localStorage.getItem("painel-aprovacoes-v1")!)[0]).toMatchObject({
-      status: "aprovado",
-      decisao: { por: { nome: "Rui" } },
-      lancamentoId: d.id,
-    });
+    expect(localStorage.getItem("painel-aprovacoes-v1")).toBeNull();
   });
 
-  it("abaixo do limite o gasto entra direto, assinado por quem lançou; as abas novas abrem", async () => {
+  it("o gasto entra assinado por quem lançou; as abas novas abrem", async () => {
     localStorage.clear();
     localStorage.setItem("painel-exemplos-removidos-v1", "1");
     localStorage.setItem("painel-exemplos-removidos-v1-estoque", "1");
@@ -181,8 +142,6 @@ describe("camada da assistente", () => {
     expect(screen.getByText("Patrimônio líquido")).toBeTruthy();
     irPara("Acesso e equipe");
     expect(screen.getByText("AB12CD34")).toBeTruthy();
-    irPara("Aprovações");
-    expect(screen.getByText(/Nada esperando aprovação/)).toBeTruthy();
   });
 
   it("alavancagem: o valor pego entra na conta, assinado por quem lançou, e aparece no patrimônio como dívida", async () => {

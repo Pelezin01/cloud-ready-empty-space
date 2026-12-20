@@ -1,12 +1,10 @@
 /**
- * Reminders: bills about to fall due (each bill says how many days before), approval requests
- * waiting, and assets whose value is stale. Shown in the Painel, and as a phone/computer
+ * Reminders: bills about to fall due (each bill says how many days before) and assets whose
+ * value is stale. Shown in the Painel, and as a phone/computer
  * notification once a day per bill when the app is opened (if the person allowed notifications).
  */
 import { diasEntreDatas, dataBR, brl } from "@/lib/formatar";
 import type { ContaPagar } from "@/lib/contas-pagar";
-import type { Pedido } from "@/lib/aprovacoes";
-import type { Papel } from "@/lib/papel";
 import { semAtualizar, type Bem } from "@/lib/patrimonio";
 
 export const LEMBRAR_PADRAO = 3;
@@ -33,13 +31,7 @@ export function textoVencimento(vencimento: string, hoje: string) {
   return `vence em ${d} dias (${dataBR(vencimento)})`;
 }
 
-export function avisos(o: {
-  pagar: ContaPagar[];
-  pedidos: Pedido[];
-  bens: Bem[];
-  papel: Papel;
-  hoje: string;
-}): Aviso[] {
+export function avisos(o: { pagar: ContaPagar[]; bens: Bem[]; hoje: string }): Aviso[] {
   const out: Aviso[] = [];
   for (const c of contasParaLembrar(o.pagar, o.hoje)) {
     const d = diasEntreDatas(o.hoje, c.vencimento);
@@ -50,36 +42,6 @@ export function avisos(o: {
       texto: textoVencimento(c.vencimento, o.hoje),
       aba: "pagar",
     });
-  }
-  const esperando = o.pedidos.filter((p) => p.status === "pendente");
-  if (esperando.length)
-    out.push(
-      o.papel === "cliente"
-        ? {
-            id: "pedidos",
-            nivel: "atencao",
-            titulo: `${esperando.length} gasto${esperando.length > 1 ? "s" : ""} esperando sua aprovação`,
-            texto: esperando.map((p) => `${p.descricao} (${brl(p.valor)})`).join(", "),
-            aba: "aprovacoes",
-          }
-        : {
-            id: "pedidos",
-            nivel: "info",
-            titulo: `${esperando.length} pedido${esperando.length > 1 ? "s" : ""} aguardando aprovação`,
-            texto: "A pessoa atendida ainda não respondeu.",
-            aba: "aprovacoes",
-          },
-    );
-  if (o.papel === "assistente") {
-    const prontos = o.pedidos.filter((p) => p.status === "aprovado" && !p.lancamentoId);
-    if (prontos.length)
-      out.push({
-        id: "aprovados",
-        nivel: "atencao",
-        titulo: `${prontos.length} gasto${prontos.length > 1 ? "s" : ""} aprovado${prontos.length > 1 ? "s" : ""} para registrar`,
-        texto: prontos.map((p) => p.descricao).join(", "),
-        aba: "aprovacoes",
-      });
   }
   const velhos = semAtualizar(o.bens, o.hoje);
   if (velhos.length)
@@ -110,7 +72,7 @@ export function aNotificar(ids: string[], hoje: string, jaFeitos: Record<string,
   return ids.filter((id) => jaFeitos[id] !== hoje);
 }
 
-/** Shows one notification per bill to remind (and per new approval for the person served). */
+/** Shows one notification per bill to remind. */
 export async function notificar(lista: Aviso[], hoje: string) {
   if (!notificacoesSuportadas() || Notification.permission !== "granted") return 0;
   let feitos: Record<string, string> = {};

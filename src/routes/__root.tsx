@@ -88,13 +88,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Painel Financeiro" },
       {
         name: "description",
-        content: "Gestão financeira organizada pela assistente, com aprovação de quem ela atende",
+        content: "Gestão financeira organizada pela assistente, acompanhada por quem ela atende",
       },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Painel Financeiro" },
       {
         property: "og:description",
-        content: "Gestão financeira organizada pela assistente, com aprovação de quem ela atende",
+        content: "Gestão financeira organizada pela assistente, acompanhada por quem ela atende",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

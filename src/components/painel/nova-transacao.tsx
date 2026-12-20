@@ -22,8 +22,6 @@ export function Modal({
   clientes = [],
   fornecedores = [],
   onContaPagar,
-  onDespesaManual,
-  limiteAprovacao = 0,
 }: {
   onClose: () => void;
   produtos: string[];
@@ -43,10 +41,6 @@ export function Modal({
   clientes?: string[];
   fornecedores?: string[];
   onContaPagar?: (c: ContaPagar) => void;
-  /** Expense typed by hand (not an exchange payout): may become an approval request instead. */
-  onDespesaManual?: (d: Despesa) => void;
-  /** Value from which an expense typed by this person needs approval (0 = never). */
-  limiteAprovacao?: number;
 }) {
   const hoje = hojeLocal();
   const cats = useContext(CatsCtx);
@@ -72,8 +66,6 @@ export function Modal({
   const valorDespReais = despEstrangeira
     ? (Number(valorDesp) || 0) * cotacaoOuUm(contaSel)
     : Number(valorDesp) || 0;
-  const vaiParaAprovacao =
-    tipo === "despesa" && !aPagar && limiteAprovacao > 0 && valorDespReais >= limiteAprovacao;
   const sel = estoque.find((x) => x.id === prodId);
   // Total follows product price × quantity until the user types their own amount.
   useEffect(() => {
@@ -150,7 +142,7 @@ export function Modal({
           ...comAnexos,
         });
       else
-        (onDespesaManual ?? onDespesa)({
+        onDespesa({
           id: uid(),
           data: g("data"),
           descricao: g("descricao"),
@@ -579,19 +571,9 @@ export function Modal({
             </div>
           </div>
         )}
-        {vaiParaAprovacao && (
-          <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-            A partir de {brl(limiteAprovacao)} o gasto precisa de aprovação. Ele vai como{" "}
-            <b>pedido de aprovação</b> e só entra nas contas depois de aprovado.
-          </p>
-        )}
         {erro && <p className="text-sm text-destructive">{erro}</p>}
         <button className="w-full rounded-lg bg-primary py-2 font-semibold text-primary-foreground hover:opacity-90">
-          {tipo === "despesa" && aPagar
-            ? "Agendar conta a pagar"
-            : vaiParaAprovacao
-              ? "Pedir aprovação"
-              : "Salvar transação"}
+          {tipo === "despesa" && aPagar ? "Agendar conta a pagar" : "Salvar transação"}
         </button>
       </form>
     </div>

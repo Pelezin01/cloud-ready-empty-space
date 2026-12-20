@@ -60,7 +60,7 @@ export async function novoCodigo(): Promise<string> {
   return data;
 }
 
-export async function salvarCasa(id: string, campos: { nome?: string; limite_aprovacao?: number }) {
+export async function salvarCasa(id: string, campos: { nome?: string }) {
   const { error } = await supabase.from("casas").update(campos).eq("id", id);
   if (error) throw new Error(erroLegivel(error));
 }

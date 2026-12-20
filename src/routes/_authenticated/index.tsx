@@ -38,7 +38,6 @@ import {
   DatabaseBackup,
   ScanSearch,
   HeartPulse,
-  CheckCheck,
   Gem,
   UserCog,
 } from "lucide-react";
@@ -194,7 +193,6 @@ import {
 import { carregarLimites, LIMITES_KEY, LIMITES_PADRAO } from "@/lib/saude";
 import { autorDe, useSessao } from "@/lib/casa";
 import { NOME_PAPEL } from "@/lib/papel";
-import { APROVACOES_KEY, carregarPedidos, precisaAprovacao, type Pedido } from "@/lib/aprovacoes";
 import {
   BENS_KEY,
   carregarBens,
@@ -204,7 +202,6 @@ import {
   type Divida,
 } from "@/lib/patrimonio";
 import { avisos as avisosLembrete, notificar } from "@/lib/lembretes";
-import { AprovacoesTab, pedidoDaDespesa } from "@/components/assistente/aprovacoes";
 import { PatrimonioTab } from "@/components/assistente/patrimonio";
 import { EquipeTab } from "@/components/assistente/equipe";
 
@@ -234,7 +231,6 @@ const NOVA_ABA = new Set(["painel", "transacoes"]);
 const COM_PERIODO = new Set(["painel", "movimentacoes", "transacoes"]);
 type Aba =
   | "painel"
-  | "aprovacoes"
   | "patrimonio"
   | "equipe"
   | "saude"
@@ -572,12 +568,7 @@ function Dashboard() {
   const [metasMkt, setMetasMkt] = usePersistente(METAS_MKT_KEY, carregarMetasMkt, {
     porProduto: {},
   });
-  /* ---------- assistant features: approval requests, assets and debts ---------- */
-  const [aprovacoes, setAprovacoes, aprovacoesOk] = usePersistente<Pedido[]>(
-    APROVACOES_KEY,
-    carregarPedidos,
-    [],
-  );
+  /* ---------- assistant features: assets and debts ---------- */
   const [bens, setBens, bensOk] = usePersistente<Bem[]>(BENS_KEY, carregarBens, []);
   const [dividas, setDividas] = usePersistente<Divida[]>(DIVIDAS_KEY, carregarDividas, []);
   const hoje = hojeLocal();
@@ -1221,21 +1212,11 @@ function Dashboard() {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   };
-  const idsDespesas = new Set(despesas.map((d) => d.id));
-  const aprovacoesPendentes = aprovacoes.filter((p) => p.status === "pendente");
-  const aprovadasSemGasto = aprovacoes.filter(
-    (p) => p.status === "aprovado" && (!p.lancamentoId || !idsDespesas.has(p.lancamentoId)),
-  );
-  const aprovacoesBadge =
-    eu.papel === "cliente" ? aprovacoesPendentes.length : aprovadasSemGasto.length;
 
   // Reminders as phone/computer notifications, once a day per item, when this device allowed them.
   const avisosHoje = useMemo(
-    () =>
-      pagarOk && aprovacoesOk && bensOk
-        ? avisosLembrete({ pagar, pedidos: aprovacoes, bens, papel: eu.papel, hoje })
-        : null,
-    [pagarOk, aprovacoesOk, bensOk, pagar, aprovacoes, bens, eu.papel, hoje],
+    () => (pagarOk && bensOk ? avisosLembrete({ pagar, bens, hoje }) : null),
+    [pagarOk, bensOk, pagar, bens, hoje],
   );
   useEffect(() => {
     if (avisosHoje?.length) void notificar(avisosHoje, hoje);
@@ -1243,7 +1224,6 @@ function Dashboard() {
 
   const secoes: readonly (readonly [Aba, string, typeof LayoutDashboard, number?])[] = [
     ["painel", "Painel", LayoutDashboard],
-    ["aprovacoes", "Aprovações", CheckCheck, aprovacoesBadge],
     ["saude", "Saúde da empresa", HeartPulse],
     ["movimentacoes", "Movimentações", Repeat],
     ["transacoes", "Transações", ArrowLeftRight],
@@ -1296,7 +1276,7 @@ function Dashboard() {
                         <Icone size={17} className="shrink-0" />
                         <span className="truncate">{l}</span>
                         {!!n &&
-                          (k === "pagar" || k === "aprovacoes" ? (
+                          (k === "pagar" ? (
                             <span
                               className={`ml-auto rounded-full px-1.5 text-xs ${aba === k ? "bg-primary-foreground/20" : "bg-destructive/15 text-destructive"}`}
                               title={`${n} vencida(s)`}
@@ -1379,15 +1359,6 @@ function Dashboard() {
                   </header>
 
                   {aba === "movimentacoes" && <MovimentacoesTab vendas={V} despesas={D} />}
-                  {aba === "aprovacoes" && (
-                    <AprovacoesTab
-                      pedidos={aprovacoes}
-                      setPedidos={setAprovacoes}
-                      despesas={despesas}
-                      eu={eu}
-                      onDespesa={(d) => setDespesas((s) => [...s, d])}
-                    />
-                  )}
                   {aba === "patrimonio" && (
                     <PatrimonioTab
                       bens={bens}
@@ -1613,29 +1584,6 @@ function Dashboard() {
                   )}
                   {aba === "painel" && (
                     <>
-                      {(eu.papel === "cliente"
-                        ? aprovacoesPendentes.length
-                        : aprovadasSemGasto.length) > 0 && (
-                        <button
-                          onClick={() => setAba("aprovacoes")}
-                          className="mb-4 flex w-full items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left text-sm dark:border-amber-800 dark:bg-amber-950/40"
-                        >
-                          <CheckCheck size={18} className="shrink-0 text-amber-600" />
-                          <span>
-                            {eu.papel === "cliente" ? (
-                              <>
-                                <b>{aprovacoesPendentes.length} gasto(s) esperando sua aprovação</b>{" "}
-                                · {brl(aprovacoesPendentes.reduce((t, p) => t + p.valor, 0))}
-                              </>
-                            ) : (
-                              <>
-                                <b>{aprovadasSemGasto.length} gasto(s) aprovado(s)</b> para
-                                registrar
-                              </>
-                            )}
-                          </span>
-                        </button>
-                      )}
                       <section className="grid grid-cols-2 gap-4 lg:grid-cols-6">
                         <Kpi
                           ocultavel="painel:Saldo total"
@@ -1941,18 +1889,6 @@ function Dashboard() {
                   onVenda={registrarVenda}
                   onDespesa={(d) => setDespesas((s) => [...s, { ...d, por: d.por ?? eu }])}
                   onTransf={(t) => setTransf((s) => [...s, t])}
-                  limiteAprovacao={eu.papel === "assistente" ? sessao.casa.limite_aprovacao : 0}
-                  onDespesaManual={(d) => {
-                    if (precisaAprovacao(eu.papel, d.valor, sessao.casa.limite_aprovacao)) {
-                      setAprovacoes((s) => [pedidoDaDespesa(d, eu), ...s]);
-                      avisar(
-                        "info",
-                        "Pedido de aprovação enviado",
-                        `${d.descricao}: entra nas contas depois que for aprovado.`,
-                        { rotulo: "Ver", acao: () => setAba("aprovacoes") },
-                      );
-                    } else setDespesas((s) => [...s, { ...d, por: eu }]);
-                  }}
                   clientes={nomesClientes}
                   fornecedores={nomesFornecedores}
                   onContaPagar={(c) => setPagar((s) => [...s, c])}

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/auth")({
       { title: "Entrar — Painel Financeiro" },
       {
         name: "description",
-        content: "Vendas, gastos, contas, marketing e aprovações, organizados pela assistente.",
+        content: "Vendas, gastos, contas e marketing, organizados pela assistente.",
       },
       { property: "og:title", content: "Entrar — Painel Financeiro" },
       {
